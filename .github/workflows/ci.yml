@@ -18,7 +18,7 @@ jobs:
       - run: pip install -r requirements-ci.txt
       - name: Lint
         run: ruff check .
-      - name: Tests (sans torch : mode gabarit + embeddings par hachage)
+      - name: "Tests (sans torch, mode gabarit et embeddings par hachage)"
         run: pytest -q
       - name: Évaluation de la détection des écarts
         run: python training/evaluate_drift.py --out reports
