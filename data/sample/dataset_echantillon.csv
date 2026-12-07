@@ -1,0 +1,4188 @@
+id,projet,version,licence,fichier,nom_qualifie,type_element,est_public,decorateurs,ligne_debut,ligne_fin,nb_lignes,nb_parametres,annotation_retour,signature_originale,signature_courante,code,docstring_reference,a_docstring,nb_mots_docstring,ratio_params_documentes,ecart_injecte,type_ecart
+DOC-00036,click,8.1.7,BSD-3-Clause,click/_compat.py,_AtomicFile.name,methode,1,property,462,463,2,0.0,str,def name(self) -> str,def name(self) -> str,"def name(self) -> str:
+        return self._real_filename",,0,0,,0,aucun
+DOC-00077,click,8.1.7,BSD-3-Clause,click/_termui_impl.py,Editor.edit_file,methode,1,,503,523,21,1.0,,"def edit_file(self, filename: str) -> None","def edit_file(self, filename: str) -> None","def edit_file(self, filename: str) -> None:
+        import subprocess
+
+        editor = self.get_editor()
+        environ: t.Optional[t.Dict[str, str]] = None
+
+        if self.env:
+            environ = os.environ.copy()
+            environ.update(self.env)
+
+        try:
+            c = subprocess.Popen(f'{editor} ""{filename}""', env=environ, shell=True)
+            exit_code = c.wait()
+            if exit_code != 0:
+                raise ClickException(
+                    _(""{editor}: Editing failed"").format(editor=editor)
+                )
+        except OSError as e:
+            raise ClickException(
+                _(""{editor}: Editing failed: {e}"").format(editor=editor, e=e)
+            ) from e",,0,0,0.0,0,aucun
+DOC-00082,click,8.1.7,BSD-3-Clause,click/_textwrap.py,TextWrapper._handle_long_word,methode,0,,7,23,17,4.0,,"def _handle_long_word(self, reversed_chunks: t.List[str], cur_line: t.List[str], cur_len: int, width: int) -> None","def _handle_long_word(self, reversed_chunks: t.List[str], cur_line: t.List[str], cur_len: int, width: int) -> None","def _handle_long_word(
+        self,
+        reversed_chunks: t.List[str],
+        cur_line: t.List[str],
+        cur_len: int,
+        width: int,
+    ) -> None:
+        space_left = max(width - cur_len, 1)
+
+        if self.break_long_words:
+            last = reversed_chunks[-1]
+            cut = last[:space_left]
+            res = last[space_left:]
+            cur_line.append(cut)
+            reversed_chunks[-1] = res
+        elif not cur_line:
+            cur_line.append(reversed_chunks.pop())",,0,0,0.0,0,aucun
+DOC-00102,click,8.1.7,BSD-3-Clause,click/_winconsole.py,ConsoleStream.__repr__,methode,0,,209,210,2,0.0,,def __repr__(self),def __repr__(self),"def __repr__(self):
+        return f""<ConsoleStream name={self.name!r} encoding={self.encoding!r}>""",,0,0,,0,aucun
+DOC-00114,click,8.1.7,BSD-3-Clause,click/core.py,Context,classe,1,,160,831,672,,,class Context,class Context,"class Context:
+    """"""The context is a special internal object that holds state relevant
+    for the script execution at every single level.  It's normally invisible
+    to commands unless they opt-in to getting access to it.
+
+    The context is useful as it can pass internal objects around and can
+    control special execution features such as reading data from
+    environment variables.
+
+    A context can be used as context manager in which case it will call
+    :meth:`close` on teardown.
+
+    :param command: the command class for this context.
+    :param parent: the parent context.
+    :param info_name: the info name for this invocation.  Generally this
+                      is the most descriptive name for the script or
+                      command.  For the toplevel script it is usually
+                      the name of the script, for commands below it it's
+                      the name of the script.
+    :param obj: an arbitrary object of user data.
+    :param auto_envvar_prefix: the prefix to use for automatic environment
+                               variables.  If this is `None` then reading
+                               from environment variables is disabled.  This
+                               does not affect manually set environment
+                               variables which are always read.
+    :param default_map: a dictionary (like object) with default values
+                        for parameters.
+    :param terminal_width: the width of the terminal.  The default is
+                           inherit from parent context.  If no context
+                           defines the terminal width then auto
+                           detection will be applied.
+    :param max_content_width: the maximum width for content rendered by
+                              Click (this currently only affects help
+                              pages).  This defaults to 80 characters if
+                              not overridden.  In other words: even if the
+                              terminal is larger than that, Click will not
+                              format things wider than 80 characters by
+                              default.  In addition to that, formatters might
+                              add some safety mapping on the right.
+    :param resilient_parsing: if this flag is enabled then Click will
+                              parse without any interactivity or callback
+                              invocation.  Default values will also be
+                              ignored.  This is useful for implementing
+                              things such as completion support.
+    :param allow_extra_args: if this is set to `True` then extra arguments
+                             at the end will not raise an error and will be
+                             kept on the context.  The default is to inherit
+                             from the command.
+    :param allow_interspersed_args: if this is set to `False` then options
+                                    and arguments cannot be mixed.  The
+                                    default is to inherit from the command.
+    :param ignore_unknown_options: instructs click to ignore options it does
+                                   not know and keeps them for later
+                                   processing.
+    :param help_option_names: optionally a list of strings that define how
+                              the default help parameter is named.  The
+                              default is ``['--help']``.
+    :param token_normalize_func: an optional function that is used to
+                                 normalize tokens (options, choices,
+                                 etc.).  This for instance can be used to
+                                 implement case insensitive behavior.
+    :param color: controls if the terminal supports ANSI colors or not.  The
+                  default is autodetection.  This is only needed if ANSI
+                  codes are used in texts that Click prints which is by
+                  default not the case.  This for instance would affect
+                  help output.
+    :param show_default: Show the default value for commands. If this
+        value is not set, it defaults to the value from the parent
+        context. ``Command.show_default`` overrides this default for the
+        specific command.
+
+    .. versionchanged:: 8.1
+        The ``show_default`` parameter is overridden by
+        ``Command.show_default``, instead of the other way around.
+
+    .. versionchanged:: 8.0
+        The ``show_default`` parameter defaults to the value from the
+        parent context.
+
+    .. versionchanged:: 7.1
+       Added the ``show_default`` parameter.
+
+    .. versionchanged:: 4.0
+        Added the ``color``, ``ignore_unknown_options``, and
+        ``max_content_width`` parameters.
+
+    .. versionchanged:: 3.0
+        Added the ``allow_extra_args`` and ``allow_interspersed_args``
+        parameters.
+
+    .. versionchanged:: 2.0
+        Added the ``resilient_parsing``, ``help_option_names``, and
+        ``token_normalize_func`` parameters.
+    """"""
+
+    #: The formatter class to create with :meth:`make_formatter`.
+    #:
+    #: .. versionadded:: 8.0
+    formatter_class: t.Type[""HelpFormatter""] = HelpFormatter
+
+    def __init__(
+        self,
+        command: ""Command"",
+        parent: t.Optional[""Context""] = None,
+        info_name: t.Optional[str] = None,
+        obj: t.Optional[t.Any] = None,
+        auto_envvar_prefix: t.Optional[str] = None,
+        default_map: t.Optional[t.MutableMapping[str, t.Any]] = None,
+        terminal_width: t.Optional[int] = None,
+        max_content_width: t.Optional[int] = None,
+        resilient_parsing: bool = False,
+        allow_extra_args: t.Optional[bool] = None,
+        allow_interspersed_args: t.Optional[bool] = None,
+        ignore_unknown_options: t.Optional[bool] = None,
+        help_option_names: t.Optional[t.List[str]] = None,
+        token_normalize_func: t.Optional[t.Callable[[str], str]] = None,
+        color: t.Optional[bool] = None,
+        show_default: t.Optional[bool] = None,
+    ) -> None:
+        #: the parent context or `None` if none exists.
+        self.parent = parent
+        #: the :class:`Command` for this context.
+        self.command = command
+        #: the descriptive information name
+        self.info_name = info_name
+        #: Map of parameter names to their parsed values. Parameters
+        #: with ``expose_value=False`` are not stored.
+        self.params: t.Dict[str, t.Any] = {}
+        #: the leftover arguments.
+        self.args: t.List[str] = []
+        #: protected arguments.  These are arguments that are prepended
+        #: to `args` when certain parsing scenarios are encountered but
+        #: must be never propagated to another arguments.  This is used
+        #: to implement nested parsing.
+        self.protected_args: t.List[str] = []
+        #: the collected prefixes of the command's options.
+        self._opt_prefixes: t.Set[str] = set(parent._opt_prefixes) if parent else set()
+
+        if obj is None and parent is not None:
+            obj = parent.obj
+
+        #: the user object stored.
+        self.obj: t.Any = obj
+        self._meta: t.Dict[str, t.Any] = getattr(parent, ""meta"", {})
+
+        #: A dictionary (-like object) with defaults for parameters.
+        if (
+            default_map is None
+            and info_name is not None
+            and parent is not None
+            and parent.default_map is not None
+        ):
+            default_map = parent.default_map.get(info_name)
+
+        self.default_map: t.Optional[t.MutableMapping[str, t.Any]] = default_map
+
+        #: This flag indicates if a subcommand is going to be executed. A
+        #: group callback can use this information to figure out if it's
+        #: being executed directly or because the execution flow passes
+        #: onwards to a subcommand. By default it's None, but it can be
+        #: the name of the subcommand to execute.
+        #:
+        #: If chaining is enabled this will be set to ``'*'`` in case
+        #: any commands are executed.  It is however not possible to
+        #: figure out which ones.  If you require this knowledge you
+        #: should use a :func:`result_callback`.
+        self.invoked_subcommand: t.Optional[str] = None
+
+        if terminal_width is None and parent is not None:
+            terminal_width = parent.terminal_width
+
+        #: The width of the terminal (None is autodetection).
+        self.terminal_width: t.Optional[int] = terminal_width
+
+        if max_content_width is None and parent is not None:
+            max_content_width = parent.max_content_width
+
+        #: The maximum width of formatted content (None implies a sensible
+        #: default which is 80 for most things).
+        self.max_content_width: t.Optional[int] = max_content_width
+
+        if allow_extra_args is None:
+            allow_extra_args = command.allow_extra_args
+
+        #: Indicates if the context allows extra args or if it should
+        #: fail on parsing.
+        #:
+        #: .. versionadded:: 3.0
+        self.allow_extra_args = allow_extra_args
+
+        if allow_interspersed_args is None:
+            allow_interspersed_args = command.allow_interspersed_args
+
+        #: Indicates if the context allows mixing of arguments and
+        #: options or not.
+        #:
+        #: .. versionadded:: 3.0
+        self.allow_interspersed_args: bool = allow_interspersed_args
+
+        if ignore_unknown_options is None:
+            ignore_unknown_options = command.ignore_unknown_options
+
+        #: Instructs click to ignore options that a command does not
+        #: understand and will store it on the context for later
+        #: processing.  This is primarily useful for situations where you
+        #: want to call into external programs.  Generally this pattern is
+        #: strongly discouraged because it's not possibly to losslessly
+        #: forward all arguments.
+        #:
+        #: .. versionadded:: 4.0
+        self.ignore_unknown_options: bool = ignore_unknown_options
+
+        if help_option_names is None:
+            if parent is not None:
+                help_option_names = parent.help_option_names
+            else:
+                help_option_names = [""--help""]
+
+        #: The names for the help options.
+        self.help_option_names: t.List[str] = help_option_names
+
+        if token_normalize_func is None and parent is not None:
+            token_normalize_func = parent.token_normalize_func
+
+        #: An optional normalization function for tokens.  This is
+        #: options, choices, commands etc.
+        self.token_normalize_func: t.Optional[
+            t.Callable[[str], str]
+        ] = token_normalize_func
+
+        #: Indicates if resilient parsing is enabled.  In that case Click
+        #: will do its best to not cause any failures and default values
+        #: will be ignored. Useful for completion.
+        self.resilient_parsing: bool = resilient_parsing
+
+        # If there is no envvar prefix yet, but the parent has one and
+        # the command on this level has a name, we can expand the envvar
+        # prefix automatically.
+        if auto_envvar_prefix is None:
+            if (
+                parent is not None
+                and parent.auto_envvar_prefix is not None
+                and self.info_name is not None
+            ):
+                auto_envvar_prefix = (
+                    f""{parent.auto_envvar_prefix}_{self.info_name.upper()}""
+                )
+        else:
+            auto_envvar_prefix = auto_envvar_prefix.upper()
+
+        if auto_envvar_prefix is not None:
+            auto_envvar_prefix = auto_envvar_prefix.replace(""-"", ""_"")
+
+        self.auto_envvar_prefix: t.Optional[str] = auto_envvar_prefix
+
+        if color is None and parent is not None:
+            color = parent.color
+
+        #: Controls if styling output is wanted or not.
+        self.color: t.Optional[bool] = color
+
+        if show_default is None and parent is not None:
+            show_default = parent.show_default
+
+        #: Show option default values when formatting help text.
+        self.show_default: t.Optional[bool] = show_default
+
+        self._close_callbacks: t.List[t.Callable[[], t.Any]] = []
+        self._depth = 0
+        self._parameter_source: t.Dict[str, ParameterSource] = {}
+        self._exit_stack = ExitStack()
+
+    def to_info_dict(self) -> t.Dict[str, t.Any]:
+        """"""Gather information that could be useful for a tool generating
+        user-facing documentation. This traverses the entire CLI
+        structure.
+
+        .. code-block:: python
+
+            with Context(cli) as ctx:
+                info = ctx.to_info_dict()
+
+        .. versionadded:: 8.0
+        """"""
+        return {
+            ""command"": self.command.to_info_dict(self),
+            ""info_name"": self.info_name,
+            ""allow_extra_args"": self.allow_extra_args,
+            ""allow_interspersed_args"": self.allow_interspersed_args,
+            ""ignore_unknown_options"": self.ignore_unknown_options,
+            ""auto_envvar_prefix"": self.auto_envvar_prefix,
+        }
+
+    def __enter__(self) -> ""Context"":
+        self._depth += 1
+        push_context(self)
+        return self
+
+    def __exit__(
+        self,
+        exc_type: t.Optional[t.Type[BaseException]],
+        exc_value: t.Optional[BaseException],
+        tb: t.Optional[TracebackType],
+    ) -> None:
+        self._depth -= 1
+        if self._depth == 0:
+            self.close()
+        pop_context()
+
+    @contextmanager
+    def scope(self, cleanup: bool = True) -> t.Iterator[""Context""]:
+        """"""This helper method can be used with the context object to promote
+        it to the current thread local (see :func:`get_current_context`).
+        The default behavior of this is to invoke the cleanup functions which
+        can be disabled by setting `cleanup` to `False`.  The cleanup
+        functions are typically used for things such as closing file handles.
+
+        If the cleanup is intended the context object can also be directly
+        used as a context manager.
+
+        Example usage::
+
+            with ctx.scope():
+                assert get_current_context() is ctx
+
+        This is equivalent::
+
+            with ctx:
+                assert get_current_context() is ctx
+
+        .. versionadded:: 5.0
+
+        :param cleanup: controls if the cleanup functions should be run or
+                        not.  The default is to run these functions.  In
+                        some situations the context only wants to be
+                        temporarily pushed in which case this can be disabled.
+                        Nested pushes automatically defer the cleanup.
+        """"""
+        if not cleanup:
+            self._depth += 1
+        try:
+            with self as rv:
+                yield rv
+        finally:
+            if not cleanup:
+                self._depth -= 1
+
+    @property
+    def meta(self) -> t.Dict[str, t.Any]:
+        """"""This is a dictionary which is shared with all the contexts
+        that are nested.  It exists so that click utilities can store some
+        state here if they need to.  It is however the responsibility of
+        that code to manage this dictionary well.
+
+        The keys are supposed to be unique dotted strings.  For instance
+        module paths are a good choice for it.  What is stored in there is
+        irrelevant for the operation of click.  However what is important is
+        that code that places data here adheres to the general semantics of
+        the system.
+
+        Example usage::
+
+            LANG_KEY = f'{__name__}.lang'
+
+            def set_language(value):
+                ctx = get_current_context()
+                ctx.meta[LANG_KEY] = value
+
+            def get_language():
+                return get_current_context().meta.get(LANG_KEY, 'en_US')
+
+        .. versionadded:: 5.0
+        """"""
+        return self._meta
+
+    def make_formatter(self) -> HelpFormatter:
+        """"""Creates the :class:`~click.HelpFormatter` for the help and
+        usage output.
+
+        To quickly customize the formatter class used without overriding
+        this method, set the :attr:`formatter_class` attribute.
+
+        .. versionchanged:: 8.0
+            Added the :attr:`formatter_class` attribute.
+        """"""
+        return self.formatter_class(
+            width=self.terminal_width, max_width=self.max_content_width
+        )
+
+    def with_resource(self, context_manager: t.ContextManager[V]) -> V:
+        """"""Register a resource as if it were used in a ``with``
+        statement. The resource will be cleaned up when the context is
+        popped.
+
+        Uses :meth:`contextlib.ExitStack.enter_context`. It calls the
+        resource's ``__enter__()`` method and returns the result. When
+        the context is popped, it closes the stack, which calls the
+        resource's ``__exit__()`` method.
+
+        To register a cleanup function for something that isn't a
+        context manager, use :meth:`call_on_close`. Or use something
+        from :mod:`contextlib` to turn it into a context manager first.
+
+        .. code-block:: python
+
+            @click.group()
+            @click.option(""--name"")
+            @click.pass_context
+            def cli(ctx):
+                ctx.obj = ctx.with_resource(connect_db(name))
+
+        :param context_manager: The context manager to enter.
+        :return: Whatever ``context_manager.__enter__()`` returns.
+
+        .. versionadded:: 8.0
+        """"""
+        return self._exit_stack.enter_context(context_manager)
+
+    def call_on_close(self, f: t.Callable[..., t.Any]) -> t.Callable[..., t.Any]:
+        """"""Register a function to be called when the context tears down.
+
+        This can be used to close resources opened during the script
+        execution. Resources that support Python's context manager
+        protocol which would be used in a ``with`` statement should be
+        registered with :meth:`with_resource` instead.
+
+        :param f: The function to execute on teardown.
+        """"""
+        return self._exit_stack.callback(f)
+
+    def close(self) -> None:
+        """"""Invoke all close callbacks registered with
+        :meth:`call_on_close`, and exit all context managers entered
+        with :meth:`with_resource`.
+        """"""
+        self._exit_stack.close()
+        # In case the context is reused, create a new exit stack.
+        self._exit_stack = ExitStack()
+
+    @property
+    def command_path(self) -> str:
+        """"""The computed command path.  This is used for the ``usage``
+        information on the help page.  It's automatically created by
+        combining the info names of the chain of contexts to the root.
+        """"""
+        rv = """"
+        if self.info_name is not None:
+            rv = self.info_name
+        if self.parent is not None:
+            parent_command_path = [self.parent.command_path]
+
+            if isinstance(self.parent.command, Command):
+                for param in self.parent.command.get_params(self):
+                    parent_command_path.extend(param.get_usage_pieces(self))
+
+            rv = f""{' '.join(parent_command_path)} {rv}""
+        return rv.lstrip()
+
+    def find_root(self) -> ""Context"":
+        """"""Finds the outermost context.""""""
+        node = self
+        while node.parent is not None:
+            node = node.parent
+        return node
+
+    def find_object(self, object_type: t.Type[V]) -> t.Optional[V]:
+        """"""Finds the closest object of a given type.""""""
+        node: t.Optional[""Context""] = self
+
+        while node is not None:
+            if isinstance(node.obj, object_type):
+                return node.obj
+
+            node = node.parent
+
+        return None
+
+    def ensure_object(self, object_type: t.Type[V]) -> V:
+        """"""Like :meth:`find_object` but sets the innermost object to a
+        new instance of `object_type` if it does not exist.
+        """"""
+        rv = self.find_object(object_type)
+        if rv is None:
+            self.obj = rv = object_type()
+        return rv
+
+    @t.overload
+    def lookup_default(
+        self, name: str, call: ""te.Literal[True]"" = True
+    ) -> t.Optional[t.Any]:
+        ...
+
+    @t.overload
+    def lookup_default(
+        self, name: str, call: ""te.Literal[False]"" = ...
+    ) -> t.Optional[t.Union[t.Any, t.Callable[[], t.Any]]]:
+        ...
+
+    def lookup_default(self, name: str, call: bool = True) -> t.Optional[t.Any]:
+        """"""Get the default for a parameter from :attr:`default_map`.
+
+        :param name: Name of the parameter.
+        :param call: If the default is a callable, call it. Disable to
+            return the callable instead.
+
+        .. versionchanged:: 8.0
+            Added the ``call`` parameter.
+        """"""
+        if self.default_map is not None:
+            value = self.default_map.get(name)
+
+            if call and callable(value):
+                return value()
+
+            return value
+
+        return None
+
+    def fail(self, message: str) -> ""te.NoReturn"":
+        """"""Aborts the execution of the program with a specific error
+        message.
+
+        :param message: the error message to fail with.
+        """"""
+        raise UsageError(message, self)
+
+    def abort(self) -> ""te.NoReturn"":
+        """"""Aborts the script.""""""
+        raise Abort()
+
+    def exit(self, code: int = 0) -> ""te.NoReturn"":
+        """"""Exits the application with a given exit code.""""""
+        raise Exit(code)
+
+    def get_usage(self) -> str:
+        """"""Helper method to get formatted usage string for the current
+        context and command.
+        """"""
+        return self.command.get_usage(self)
+
+    def get_help(self) -> str:
+        """"""Helper method to get formatted help page for the current
+        context and command.
+        """"""
+        return self.command.get_help(self)
+
+    def _make_sub_context(self, command: ""Command"") -> ""Context"":
+        """"""Create a new context of the same type as this context, but
+        for a new command.
+
+        :meta private:
+        """"""
+        return type(self)(command, info_name=command.name, parent=self)
+
+    @t.overload
+    def invoke(
+        __self,  # noqa: B902
+        __callback: ""t.Callable[..., V]"",
+        *args: t.Any,
+        **kwargs: t.Any,
+    ) -> V:
+        ...
+
+    @t.overload
+    def invoke(
+        __self,  # noqa: B902
+        __callback: ""Command"",
+        *args: t.Any,
+        **kwargs: t.Any,
+    ) -> t.Any:
+        ...
+
+    def invoke(
+        __self,  # noqa: B902
+        __callback: t.Union[""Command"", ""t.Callable[..., V]""],
+        *args: t.Any,
+        **kwargs: t.Any,
+    ) -> t.Union[t.Any, V]:
+        """"""Invokes a command callback in exactly the way it expects.  There
+        are two ways to invoke this method:
+
+        1.  the first argument can be a callback and all other arguments and
+            keyword arguments are forwarded directly to the function.
+        2.  the first argument is a click command object.  In that case all
+            arguments are forwarded as well but proper click parameters
+            (options and click arguments) must be keyword arguments and Click
+            will fill in defaults.
+
+        Note that before Click 3.2 keyword arguments were not properly filled
+        in against the intention of this code and no context was created.  For
+        more information about this change and why it was done in a bugfix
+        release see :ref:`upgrade-to-3.2`.
+
+        .. versionchanged:: 8.0
+            All ``kwargs`` are tracked in :attr:`params` so they will be
+            passed if :meth:`forward` is called at multiple levels.
+        """"""
+        if isinstance(__callback, Command):
+            other_cmd = __callback
+
+            if other_cmd.callback is None:
+                raise TypeError(
+                    ""The given command does not have a callback that can be invoked.""
+                )
+            else:
+                __callback = t.cast(""t.Callable[..., V]"", other_cmd.callback)
+
+            ctx = __self._make_sub_context(other_cmd)
+
+            for param in other_cmd.params:
+                if param.name not in kwargs and param.expose_value:
+                    kwargs[param.name] = param.type_cast_value(  # type: ignore
+                        ctx, param.get_default(ctx)
+                    )
+
+            # Track all kwargs as params, so that forward() will pass
+            # them on in subsequent calls.
+            ctx.params.update(kwargs)
+        else:
+            ctx = __self
+
+        with augment_usage_errors(__self):
+            with ctx:
+                return __callback(*args, **kwargs)
+
+    def forward(
+        __self, __cmd: ""Command"", *args: t.Any, **kwargs: t.Any  # noqa: B902
+    ) -> t.Any:
+        """"""Similar to :meth:`invoke` but fills in default keyword
+        arguments from the current context if the other command expects
+        it.  This cannot invoke callbacks directly, only other commands.
+
+        .. versionchanged:: 8.0
+            All ``kwargs`` are tracked in :attr:`params` so they will be
+            passed if ``forward`` is called at multiple levels.
+        """"""
+        # Can only forward to other commands, not direct callbacks.
+        if not isinstance(__cmd, Command):
+            raise TypeError(""Callback is not a command."")
+
+        for param in __self.params:
+            if param not in kwargs:
+                kwargs[param] = __self.params[param]
+
+        return __self.invoke(__cmd, *args, **kwargs)
+
+    def set_parameter_source(self, name: str, source: ParameterSource) -> None:
+        """"""Set the source of a parameter. This indicates the location
+        from which the value of the parameter was obtained.
+
+        :param name: The name of the parameter.
+        :param source: A member of :class:`~click.core.ParameterSource`.
+        """"""
+        self._parameter_source[name] = source
+
+    def get_parameter_source(self, name: str) -> t.Optional[ParameterSource]:
+        """"""Get the source of a parameter. This indicates the location
+        from which the value of the parameter was obtained.
+
+        This can be useful for determining when a user specified a value
+        on the command line that is the same as the default value. It
+        will be :attr:`~click.core.ParameterSource.DEFAULT` only if the
+        value was actually taken from the default.
+
+        :param name: The name of the parameter.
+        :rtype: ParameterSource
+
+        .. versionchanged:: 8.0
+            Returns ``None`` if the parameter was not provided from any
+            source.
+        """"""
+        return self._parameter_source.get(name)","The context is a special internal object that holds state relevant
+for the script execution at every single level.  It's normally invisible
+to commands unless they opt-in to getting access to it.
+
+The context is useful as it can pass internal objects around and can
+control special execution features such as reading data from
+environment variables.
+
+A context can be used as context manager in which case it will call
+:meth:`close` on teardown.
+
+:param command: the command class for this context.
+:param parent: the parent context.
+:param info_name: the info name for this invocation.  Generally this
+                  is the most descriptive name for the script or
+                  command.  For the toplevel script it is usually
+                  the name of the script, for commands below it it's
+                  the name of the script.
+:param obj: an arbitrary object of user data.
+:param auto_envvar_prefix: the prefix to use for automatic environment
+                           variables.  If this is `None` then reading
+                           from environment variables is disabled.  This
+                           does not affect manually set environment
+                           variables which are always read.
+:param default_map: a dictionary (like object) with default values
+                    for parameters.
+:param terminal_width: the width of the terminal.  The default is
+                       inherit from parent context.  If no context
+                       defines the terminal width then auto
+                       detection will be applied.
+:param max_content_width: the maximum width for content rendered by
+                          Click (this currently only affects help
+                          pages).  This defaults to 80 characters if
+                          not overridden.  In other words: even if the
+                          terminal is larger than that, Click will not
+                          format things wider than 80 characters by
+                          default.  In addition to that, formatters might
+                          add some safety mapping on the right.
+:param resilient_parsing: if this flag is enabled then Click will
+                          parse without any interactivity or callback
+                          invocation.  Default values will also be
+                          ignored.  This is useful for implementing
+                          things such as completion support.
+:param allow_extra_args: if this is set to `True` then extra arguments
+                         at the end will not raise an error and will be
+                         kept on the context.  The default is to inherit
+                         from the command.
+:param allow_interspersed_args: if this is set to `False` then options
+                                and arguments cannot be mixed.  The
+                                default is to inherit from the command.
+:param ignore_unknown_options: instructs click to ignore options it does
+                               not know and keeps them for later
+                               processing.
+:param help_option_names: optionally a list of strings that define how
+                          the default help parameter is named.  The
+                          default is ``['--help']``.
+:param token_normalize_func: an optional function that is used to
+                             normalize tokens (options, choices,
+                             etc.).  This for instance can be used to
+                             implement case insensitive behavior.
+:param color: controls if the terminal supports ANSI colors or not.  The
+              default is autodetection.  This is only needed if ANSI
+              codes are used in texts that Click prints which is by
+              default not the case.  This for instance would affect
+              help output.
+:param show_default: Show the default value for commands. If this
+    value is not set, it defaults to the value from the parent
+    context. ``Command.show_default`` overrides this default for the
+    specific command.
+
+.. versionchanged:: 8.1
+    The ``show_default`` parameter is overridden by
+    ``Command.show_default``, instead of the other way around.
+
+.. versionchanged:: 8.0
+    The ``show_default`` parameter defaults to the value from the
+    parent context.
+
+.. versionchanged:: 7.1
+   Added the ``show_default`` parameter.
+
+.. versionchanged:: 4.0
+    Added the ``color``, ``ignore_unknown_options``, and
+    ``max_content_width`` parameters.
+
+.. versionchanged:: 3.0
+    Added the ``allow_extra_args`` and ``allow_interspersed_args``
+    parameters.
+
+.. versionchanged:: 2.0
+    Added the ``resilient_parsing``, ``help_option_names``, and
+    ``token_normalize_func`` parameters.",1,558,,0,aucun
+DOC-00138,click,8.1.7,BSD-3-Clause,click/core.py,Context.get_help,methode,1,,700,704,5,0.0,str,def get_help(self) -> str,def get_help(self) -> str,"def get_help(self) -> str:
+        """"""Helper method to get formatted help page for the current
+        context and command.
+        """"""
+        return self.command.get_help(self)","Helper method to get formatted help page for the current
+context and command.",1,13,,0,aucun
+DOC-00139,click,8.1.7,BSD-3-Clause,click/core.py,Context._make_sub_context,methode,0,,706,712,7,1.0,'Context',"def _make_sub_context(self, command: 'Command') -> 'Context'","def _make_sub_context(self, command: 'Command') -> 'Context'","def _make_sub_context(self, command: ""Command"") -> ""Context"":
+        """"""Create a new context of the same type as this context, but
+        for a new command.
+
+        :meta private:
+        """"""
+        return type(self)(command, info_name=command.name, parent=self)","Create a new context of the same type as this context, but
+for a new command.
+
+:meta private:",1,18,1.0,0,aucun
+DOC-00148,click,8.1.7,BSD-3-Clause,click/core.py,BaseCommand.to_info_dict,methode,1,,884,896,13,1.0,"t.Dict[str, t.Any]","def to_info_dict(self, ctx: Context) -> t.Dict[str, t.Any]","def to_info_dict(self, ctx: Context) -> t.Dict[str, t.Any]","def to_info_dict(self, ctx: Context) -> t.Dict[str, t.Any]:
+        """"""Gather information that could be useful for a tool generating
+        user-facing documentation. This traverses the entire structure
+        below this command.
+
+        Use :meth:`click.Context.to_info_dict` to traverse the entire
+        CLI structure.
+
+        :param ctx: A :class:`Context` representing this command.
+
+        .. versionadded:: 8.0
+        """"""
+        return {""name"": self.name}","Gather information that could be useful for a tool generating
+user-facing documentation. This traverses the entire structure
+below this command.
+
+Use :meth:`click.Context.to_info_dict` to traverse the entire
+CLI structure.
+
+:param ctx: A :class:`Context` representing this command.
+
+.. versionadded:: 8.0",1,38,1.0,0,aucun
+DOC-00217,click,8.1.7,BSD-3-Clause,click/core.py,Parameter.to_info_dict,methode,1,,2176,2196,21,0.0,"t.Dict[str, t.Any]","def to_info_dict(self) -> t.Dict[str, t.Any]","def to_info_dict(self) -> t.Dict[str, t.Any]","def to_info_dict(self) -> t.Dict[str, t.Any]:
+        """"""Gather information that could be useful for a tool generating
+        user-facing documentation.
+
+        Use :meth:`click.Context.to_info_dict` to traverse the entire
+        CLI structure.
+
+        .. versionadded:: 8.0
+        """"""
+        return {
+            ""name"": self.name,
+            ""param_type_name"": self.param_type_name,
+            ""opts"": self.opts,
+            ""secondary_opts"": self.secondary_opts,
+            ""type"": self.type.to_info_dict(),
+            ""required"": self.required,
+            ""nargs"": self.nargs,
+            ""multiple"": self.multiple,
+            ""default"": self.default,
+            ""envvar"": self.envvar,
+        }","Gather information that could be useful for a tool generating
+user-facing documentation.
+
+Use :meth:`click.Context.to_info_dict` to traverse the entire
+CLI structure.
+
+.. versionadded:: 8.0",1,23,,0,aucun
+DOC-00225,click,8.1.7,BSD-3-Clause,click/core.py,Parameter.add_to_parser,methode,1,,2272,2273,2,2.0,,"def add_to_parser(self, parser: OptionParser, ctx: Context) -> None","def add_to_parser(self, parser: OptionParser, ctx: Context) -> None","def add_to_parser(self, parser: OptionParser, ctx: Context) -> None:
+        raise NotImplementedError()",,0,0,0.0,0,aucun
+DOC-00254,click,8.1.7,BSD-3-Clause,click/core.py,Argument._parse_decls,methode,0,,3018,3033,16,2.0,"t.Tuple[t.Optional[str], t.List[str], t.List[str]]","def _parse_decls(self, decls: t.Sequence[str], expose_value: bool) -> t.Tuple[t.Optional[str], t.List[str], t.List[str]]","def _parse_decls(self, decls: t.Sequence[str], expose_value: bool) -> t.Tuple[t.Optional[str], t.List[str], t.List[str]]","def _parse_decls(
+        self, decls: t.Sequence[str], expose_value: bool
+    ) -> t.Tuple[t.Optional[str], t.List[str], t.List[str]]:
+        if not decls:
+            if not expose_value:
+                return None, [], []
+            raise TypeError(""Could not determine name for argument"")
+        if len(decls) == 1:
+            name = arg = decls[0]
+            name = name.replace(""-"", ""_"").lower()
+        else:
+            raise TypeError(
+                ""Arguments take exactly one parameter declaration, got""
+                f"" {len(decls)}.""
+            )
+        return name, [arg], []",,0,0,0.0,0,aucun
+DOC-00262,click,8.1.7,BSD-3-Clause,click/decorators.py,pass_meta_key,fonction,1,,99,129,31,2.0,"'t.Callable[[t.Callable[te.Concatenate[t.Any, P], R]], t.Callable[P, R]]'","def pass_meta_key(key: str, *, doc_description: t.Optional[str]=None) -> 't.Callable[[t.Callable[te.Concatenate[t.Any, P], R]], t.Callable[P, R]]'","def pass_meta_key(key: str, *, doc_description: t.Optional[str]=None) -> 't.Callable[[t.Callable[te.Concatenate[t.Any, P], R]], t.Callable[P, R]]'","def pass_meta_key(
+    key: str, *, doc_description: t.Optional[str] = None
+) -> ""t.Callable[[t.Callable[te.Concatenate[t.Any, P], R]], t.Callable[P, R]]"":
+    """"""Create a decorator that passes a key from
+    :attr:`click.Context.meta` as the first argument to the decorated
+    function.
+
+    :param key: Key in ``Context.meta`` to pass.
+    :param doc_description: Description of the object being passed,
+        inserted into the decorator's docstring. Defaults to ""the 'key'
+        key from Context.meta"".
+
+    .. versionadded:: 8.0
+    """"""
+
+    def decorator(f: ""t.Callable[te.Concatenate[t.Any, P], R]"") -> ""t.Callable[P, R]"":
+        def new_func(*args: ""P.args"", **kwargs: ""P.kwargs"") -> R:
+            ctx = get_current_context()
+            obj = ctx.meta[key]
+            return ctx.invoke(f, obj, *args, **kwargs)
+
+        return update_wrapper(new_func, f)
+
+    if doc_description is None:
+        doc_description = f""the {key!r} key from :attr:`click.Context.meta`""
+
+    decorator.__doc__ = (
+        f""Decorator that passes {doc_description} as the first argument""
+        "" to the decorated function.""
+    )
+    return decorator","Create a decorator that passes a key from
+:attr:`click.Context.meta` as the first argument to the decorated
+function.
+
+:param key: Key in ``Context.meta`` to pass.
+:param doc_description: Description of the object being passed,
+    inserted into the decorator's docstring. Defaults to ""the 'key'
+    key from Context.meta"".
+
+.. versionadded:: 8.0",1,47,1.0,0,aucun
+DOC-00275,click,8.1.7,BSD-3-Clause,click/decorators.py,option,fonction,1,,351,376,26,2.0,"t.Callable[[FC], FC]","def option(*param_decls: str, cls: t.Optional[t.Type[Option]]=None, **attrs: t.Any) -> t.Callable[[FC], FC]","def option(*param_decls: str, cls: t.Optional[t.Type[Option]]=None, **attrs: t.Any) -> t.Callable[[FC], FC]","def option(
+    *param_decls: str, cls: t.Optional[t.Type[Option]] = None, **attrs: t.Any
+) -> t.Callable[[FC], FC]:
+    """"""Attaches an option to the command.  All positional arguments are
+    passed as parameter declarations to :class:`Option`; all keyword
+    arguments are forwarded unchanged (except ``cls``).
+    This is equivalent to creating an :class:`Option` instance manually
+    and attaching it to the :attr:`Command.params` list.
+
+    For the default option class, refer to :class:`Option` and
+    :class:`Parameter` for descriptions of parameters.
+
+    :param cls: the option class to instantiate.  This defaults to
+                :class:`Option`.
+    :param param_decls: Passed as positional arguments to the constructor of
+        ``cls``.
+    :param attrs: Passed as keyword arguments to the constructor of ``cls``.
+    """"""
+    if cls is None:
+        cls = Option
+
+    def decorator(f: FC) -> FC:
+        _param_memo(f, cls(param_decls, **attrs))
+        return f
+
+    return decorator","Attaches an option to the command.  All positional arguments are
+passed as parameter declarations to :class:`Option`; all keyword
+arguments are forwarded unchanged (except ``cls``).
+This is equivalent to creating an :class:`Option` instance manually
+and attaching it to the :attr:`Command.params` list.
+
+For the default option class, refer to :class:`Option` and
+:class:`Parameter` for descriptions of parameters.
+
+:param cls: the option class to instantiate.  This defaults to
+            :class:`Option`.
+:param param_decls: Passed as positional arguments to the constructor of
+    ``cls``.
+:param attrs: Passed as keyword arguments to the constructor of ``cls``.",1,87,1.0,0,aucun
+DOC-00289,click,8.1.7,BSD-3-Clause,click/exceptions.py,BadParameter,classe,1,,86,125,40,,,class BadParameter(UsageError),class BadParameter(UsageError),"class BadParameter(UsageError):
+    """"""An exception that formats out a standardized error message for a
+    bad parameter.  This is useful when thrown from a callback or type as
+    Click will attach contextual information to it (for instance, which
+    parameter it is).
+
+    .. versionadded:: 2.0
+
+    :param param: the parameter object that caused this error.  This can
+                  be left out, and Click will attach this info itself
+                  if possible.
+    :param param_hint: a string that shows up as parameter name.  This
+                       can be used as alternative to `param` in cases
+                       where custom validation should happen.  If it is
+                       a string it's used as such, if it's a list then
+                       each item is quoted and separated.
+    """"""
+
+    def __init__(
+        self,
+        message: str,
+        ctx: t.Optional[""Context""] = None,
+        param: t.Optional[""Parameter""] = None,
+        param_hint: t.Optional[str] = None,
+    ) -> None:
+        super().__init__(message, ctx)
+        self.param = param
+        self.param_hint = param_hint
+
+    def format_message(self) -> str:
+        if self.param_hint is not None:
+            param_hint = self.param_hint
+        elif self.param is not None:
+            param_hint = self.param.get_error_hint(self.ctx)  # type: ignore
+        else:
+            return _(""Invalid value: {message}"").format(message=self.message)
+
+        return _(""Invalid value for {param_hint}: {message}"").format(
+            param_hint=_join_param_hints(param_hint), message=self.message
+        )","An exception that formats out a standardized error message for a
+bad parameter.  This is useful when thrown from a callback or type as
+Click will attach contextual information to it (for instance, which
+parameter it is).
+
+.. versionadded:: 2.0
+
+:param param: the parameter object that caused this error.  This can
+              be left out, and Click will attach this info itself
+              if possible.
+:param param_hint: a string that shows up as parameter name.  This
+                   can be used as alternative to `param` in cases
+                   where custom validation should happen.  If it is
+                   a string it's used as such, if it's a list then
+                   each item is quoted and separated.",1,108,,0,aucun
+DOC-00299,click,8.1.7,BSD-3-Clause,click/exceptions.py,BadOptionUsage,classe,1,,231,245,15,,,class BadOptionUsage(UsageError),class BadOptionUsage(UsageError),"class BadOptionUsage(UsageError):
+    """"""Raised if an option is generally supplied but the use of the option
+    was incorrect.  This is for instance raised if the number of arguments
+    for an option is not correct.
+
+    .. versionadded:: 4.0
+
+    :param option_name: the name of the option being used incorrectly.
+    """"""
+
+    def __init__(
+        self, option_name: str, message: str, ctx: t.Optional[""Context""] = None
+    ) -> None:
+        super().__init__(message, ctx)
+        self.option_name = option_name","Raised if an option is generally supplied but the use of the option
+was incorrect.  This is for instance raised if the number of arguments
+for an option is not correct.
+
+.. versionadded:: 4.0
+
+:param option_name: the name of the option being used incorrectly.",1,44,,0,aucun
+DOC-00345,click,8.1.7,BSD-3-Clause,click/parser.py,ParsingState.__init__,methode,0,,246,250,5,1.0,,"def __init__(self, rargs: t.List[str]) -> None","def __init__(self, rargs: t.List[str]) -> None","def __init__(self, rargs: t.List[str]) -> None:
+        self.opts: t.Dict[str, t.Any] = {}
+        self.largs: t.List[str] = []
+        self.rargs = rargs
+        self.order: t.List[""CoreParameter""] = []",,0,0,0.0,0,aucun
+DOC-00387,click,8.1.7,BSD-3-Clause,click/shell_completion.py,get_completion_class,fonction,1,,427,434,8,0.0,t.Optional[t.Type[ShellComplete]],def get_completion_class(shell: str) -> t.Optional[t.Type[ShellComplete]],def get_completion_class() -> t.Optional[t.Type[ShellComplete]],"def get_completion_class() -> t.Optional[t.Type[ShellComplete]]:
+    """"""Look up a registered :class:`ShellComplete` subclass by the name
+    provided by the completion instruction environment variable. If the
+    name isn't registered, returns ``None``.
+
+    :param shell: Name the class is registered under.
+    """"""
+    return _available_shells.get(shell)","Look up a registered :class:`ShellComplete` subclass by the name
+provided by the completion instruction environment variable. If the
+name isn't registered, returns ``None``.
+
+:param shell: Name the class is registered under.",1,31,,1,parametre_supprime
+DOC-00453,click,8.1.7,BSD-3-Clause,click/types.py,FuncParamType,classe,1,,164,185,22,,,class FuncParamType(ParamType),class FuncParamType(ParamType),"class FuncParamType(ParamType):
+    def __init__(self, func: t.Callable[[t.Any], t.Any]) -> None:
+        self.name: str = func.__name__
+        self.func = func
+
+    def to_info_dict(self) -> t.Dict[str, t.Any]:
+        info_dict = super().to_info_dict()
+        info_dict[""func""] = self.func
+        return info_dict
+
+    def convert(
+        self, value: t.Any, param: t.Optional[""Parameter""], ctx: t.Optional[""Context""]
+    ) -> t.Any:
+        try:
+            return self.func(value)
+        except ValueError:
+            try:
+                value = str(value)
+            except UnicodeError:
+                value = value.decode(""utf-8"", ""replace"")
+
+            self.fail(value, param, ctx)",,0,0,,0,aucun
+DOC-00464,click,8.1.7,BSD-3-Clause,click/types.py,Choice.__init__,methode,0,,245,247,3,2.0,,"def __init__(self, choices: t.Sequence[str], case_sensitive: bool=True) -> None","def __init__(self, choices: t.Sequence[str], case_sensitive: bool=True) -> None","def __init__(self, choices: t.Sequence[str], case_sensitive: bool = True) -> None:
+        self.choices = choices
+        self.case_sensitive = case_sensitive",,0,0,0.0,0,aucun
+DOC-00494,click,8.1.7,BSD-3-Clause,click/types.py,FloatRange,classe,1,,550,590,41,,,"class FloatRange(_NumberRangeBase, FloatParamType)","class FloatRange(_NumberRangeBase, FloatParamType)","class FloatRange(_NumberRangeBase, FloatParamType):
+    """"""Restrict a :data:`click.FLOAT` value to a range of accepted
+    values. See :ref:`ranges`.
+
+    If ``min`` or ``max`` are not passed, any value is accepted in that
+    direction. If ``min_open`` or ``max_open`` are enabled, the
+    corresponding boundary is not included in the range.
+
+    If ``clamp`` is enabled, a value outside the range is clamped to the
+    boundary instead of failing. This is not supported if either
+    boundary is marked ``open``.
+
+    .. versionchanged:: 8.0
+        Added the ``min_open`` and ``max_open`` parameters.
+    """"""
+
+    name = ""float range""
+
+    def __init__(
+        self,
+        min: t.Optional[float] = None,
+        max: t.Optional[float] = None,
+        min_open: bool = False,
+        max_open: bool = False,
+        clamp: bool = False,
+    ) -> None:
+        super().__init__(
+            min=min, max=max, min_open=min_open, max_open=max_open, clamp=clamp
+        )
+
+        if (min_open or max_open) and clamp:
+            raise TypeError(""Clamping is not supported for open bounds."")
+
+    def _clamp(self, bound: float, dir: ""te.Literal[1, -1]"", open: bool) -> float:
+        if not open:
+            return bound
+
+        # Could use Python 3.9's math.nextafter here, but clamping an
+        # open float range doesn't seem to be particularly useful. It's
+        # left up to the user to write a callback to do it if needed.
+        raise RuntimeError(""Clamping is not supported for open bounds."")","Restrict a :data:`click.FLOAT` value to a range of accepted
+values. See :ref:`ranges`.
+
+If ``min`` or ``max`` are not passed, any value is accepted in that
+direction. If ``min_open`` or ``max_open`` are enabled, the
+corresponding boundary is not included in the range.
+
+If ``clamp`` is enabled, a value outside the range is clamped to the
+boundary instead of failing. This is not supported if either
+boundary is marked ``open``.
+
+.. versionchanged:: 8.0
+    Added the ``min_open`` and ``max_open`` parameters.",1,77,,0,aucun
+DOC-00508,click,8.1.7,BSD-3-Clause,click/types.py,File.shell_complete,methode,1,,743,757,15,3.0,t.List['CompletionItem'],"def shell_complete(self, ctx: 'Context', param: 'Parameter', incomplete: str) -> t.List['CompletionItem']","def shell_complete(self, ctx: 'Context', param: 'Parameter', incomplete: str) -> t.List['CompletionItem']","def shell_complete(
+        self, ctx: ""Context"", param: ""Parameter"", incomplete: str
+    ) -> t.List[""CompletionItem""]:
+        """"""Return a special completion marker that tells the completion
+        system to use the shell to provide file path completions.
+
+        :param ctx: Invocation context for this command.
+        :param param: The parameter that is requesting completion.
+        :param incomplete: Value being completed. May be empty.
+
+        .. versionadded:: 8.0
+        """"""
+        from click.shell_completion import CompletionItem
+
+        return [CompletionItem(incomplete, type=""file"")]","Return a special completion marker that tells the completion
+system to use the shell to provide file path completions.
+
+:param ctx: Invocation context for this command.
+:param param: The parameter that is requesting completion.
+:param incomplete: Value being completed. May be empty.
+
+.. versionadded:: 8.0",1,45,1.0,0,aucun
+DOC-00539,click,8.1.7,BSD-3-Clause,click/utils.py,LazyFile.__iter__,methode,0,,189,191,3,0.0,t.Iterator[t.AnyStr],def __iter__(self) -> t.Iterator[t.AnyStr],def __iter__(self) -> t.Iterator[t.AnyStr],"def __iter__(self) -> t.Iterator[t.AnyStr]:
+        self.open()
+        return iter(self._f)",,0,0,,0,aucun
+DOC-00551,click,8.1.7,BSD-3-Clause,click/utils.py,format_filename,fonction,1,,404,443,40,2.0,str,"def format_filename(filename: 't.Union[str, bytes, os.PathLike[str], os.PathLike[bytes]]', shorten: bool=False) -> str","def format_filename(filename: 't.Union[str, bytes, os.PathLike[str], os.PathLike[bytes]]', shorten: bool=False) -> str","def format_filename(
+    filename: ""t.Union[str, bytes, os.PathLike[str], os.PathLike[bytes]]"",
+    shorten: bool = False,
+) -> str:
+    """"""Format a filename as a string for display. Ensures the filename can be
+    displayed by replacing any invalid bytes or surrogate escapes in the name
+    with the replacement character ``�``.
+
+    Invalid bytes or surrogate escapes will raise an error when written to a
+    stream with ``errors=""strict"". This will typically happen with ``stdout``
+    when the locale is something like ``en_GB.UTF-8``.
+
+    Many scenarios *are* safe to write surrogates though, due to PEP 538 and
+    PEP 540, including:
+
+    -   Writing to ``stderr``, which uses ``errors=""backslashreplace""``.
+    -   The system has ``LANG=C.UTF-8``, ``C``, or ``POSIX``. Python opens
+        stdout and stderr with ``errors=""surrogateescape""``.
+    -   None of ``LANG/LC_*`` are set. Python assumes ``LANG=C.UTF-8``.
+    -   Python is started in UTF-8 mode  with  ``PYTHONUTF8=1`` or ``-X utf8``.
+        Python opens stdout and stderr with ``errors=""surrogateescape""``.
+
+    :param filename: formats a filename for UI display.  This will also convert
+                     the filename into unicode without failing.
+    :param shorten: this optionally shortens the filename to strip of the
+                    path that leads up to it.
+    """"""
+    if shorten:
+        filename = os.path.basename(filename)
+    else:
+        filename = os.fspath(filename)
+
+    if isinstance(filename, bytes):
+        filename = filename.decode(sys.getfilesystemencoding(), ""replace"")
+    else:
+        filename = filename.encode(""utf-8"", ""surrogateescape"").decode(
+            ""utf-8"", ""replace""
+        )
+
+    return filename","Format a filename as a string for display. Ensures the filename can be
+displayed by replacing any invalid bytes or surrogate escapes in the name
+with the replacement character ``�``.
+
+Invalid bytes or surrogate escapes will raise an error when written to a
+stream with ``errors=""strict"". This will typically happen with ``stdout``
+when the locale is something like ``en_GB.UTF-8``.
+
+Many scenarios *are* safe to write surrogates though, due to PEP 538 and
+PEP 540, including:
+
+-   Writing to ``stderr``, which uses ``errors=""backslashreplace""``.
+-   The system has ``LANG=C.UTF-8``, ``C``, or ``POSIX``. Python opens
+    stdout and stderr with ``errors=""surrogateescape""``.
+-   None of ``LANG/LC_*`` are set. Python assumes ``LANG=C.UTF-8``.
+-   Python is started in UTF-8 mode  with  ``PYTHONUTF8=1`` or ``-X utf8``.
+    Python opens stdout and stderr with ``errors=""surrogateescape""``.
+
+:param filename: formats a filename for UI display.  This will also convert
+                 the filename into unicode without failing.
+:param shorten: this optionally shortens the filename to strip of the
+                path that leads up to it.",1,160,1.0,0,aucun
+DOC-00568,fastapi,0.115.0,MIT,fastapi/_compat.py,is_bytes_or_nonable_bytes_annotation,fonction,1,,603,611,9,1.0,bool,def is_bytes_or_nonable_bytes_annotation(annotation: Any) -> bool,def is_bytes_or_nonable_bytes_annotation(annotation: Any) -> bool,"def is_bytes_or_nonable_bytes_annotation(annotation: Any) -> bool:
+    if lenient_issubclass(annotation, bytes):
+        return True
+    origin = get_origin(annotation)
+    if origin is Union or origin is UnionType:
+        for arg in get_args(annotation):
+            if lenient_issubclass(arg, bytes):
+                return True
+    return False",,0,0,0.0,0,aucun
+DOC-00580,fastapi,0.115.0,MIT,fastapi/applications.py,FastAPI.add_api_websocket_route,methode,1,,1175,1188,14,4.0,,"def add_api_websocket_route(self, path: str, endpoint: Callable[..., Any], name: Optional[str]=None, *, dependencies: Optional[Sequence[Depends]]=None) -> None","def add_api_websocket_route(self, path: str, endpoint: Callable[..., Any], name: Optional[str]=None, *, dependencies: Optional[Sequence[Depends]]=None) -> None","def add_api_websocket_route(
+        self,
+        path: str,
+        endpoint: Callable[..., Any],
+        name: Optional[str] = None,
+        *,
+        dependencies: Optional[Sequence[Depends]] = None,
+    ) -> None:
+        self.router.add_api_websocket_route(
+            path,
+            endpoint,
+            name=name,
+            dependencies=dependencies,
+        )",,0,0,0.0,0,aucun
+DOC-00597,fastapi,0.115.0,MIT,fastapi/background.py,BackgroundTasks.add_task,methode,1,,38,59,22,3.0,,"def add_task(self, func: Annotated[Callable[P, Any], Doc('\n                The function to call after the response is sent.\n\n                It can be a regular `def` function or an `async def` function.\n                ')], *args: P.args, **kwargs: P.kwargs) -> None","def add_task(self, func: Annotated[Callable[P, Any], Doc('\n                The function to call after the response is sent.\n\n                It can be a regular `def` function or an `async def` function.\n                ')], *args: P.args, **kwargs: P.kwargs) -> None","def add_task(
+        self,
+        func: Annotated[
+            Callable[P, Any],
+            Doc(
+                """"""
+                The function to call after the response is sent.
+
+                It can be a regular `def` function or an `async def` function.
+                """"""
+            ),
+        ],
+        *args: P.args,
+        **kwargs: P.kwargs,
+    ) -> None:
+        """"""
+        Add a function to be called in the background after the response is sent.
+
+        Read more about it in the
+        [FastAPI docs for Background Tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/).
+        """"""
+        return super().add_task(func, *args, **kwargs)","Add a function to be called in the background after the response is sent.
+
+Read more about it in the
+[FastAPI docs for Background Tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/).",1,25,0.0,0,aucun
+DOC-00604,fastapi,0.115.0,MIT,fastapi/datastructures.py,UploadFile.close,methode,1,,133,139,7,0.0,,async def close(self) -> None,async def close(self) -> None,"async def close(self) -> None:
+        """"""
+        Close the file.
+
+        To be awaitable, compatible with async, this is run in threadpool.
+        """"""
+        return await super().close()","Close the file.
+
+To be awaitable, compatible with async, this is run in threadpool.",1,14,,0,aucun
+DOC-00618,fastapi,0.115.0,MIT,fastapi/dependencies/utils.py,ensure_multipart_is_installed,fonction,1,,91,107,17,0.0,,def ensure_multipart_is_installed() -> None,def ensure_multipart_is_installed() -> None,"def ensure_multipart_is_installed() -> None:
+    try:
+        # __version__ is available in both multiparts, and can be mocked
+        from multipart import __version__  # type: ignore
+
+        assert __version__
+        try:
+            # parse_options_header is only available in the right multipart
+            from multipart.multipart import parse_options_header  # type: ignore
+
+            assert parse_options_header
+        except ImportError:
+            logger.error(multipart_incorrect_install_error)
+            raise RuntimeError(multipart_incorrect_install_error) from None
+    except ImportError:
+        logger.error(multipart_not_installed_error)
+        raise RuntimeError(multipart_not_installed_error) from None",,0,0,,0,aucun
+DOC-00649,fastapi,0.115.0,MIT,fastapi/encoders.py,jsonable_encoder,fonction,1,,102,343,242,9.0,Any,"def jsonable_encoder(obj: Annotated[Any, Doc('\n            The input object to convert to JSON.\n            ')], include: Annotated[Optional[IncEx], Doc(""\n            Pydantic's `include` parameter, passed to Pydantic models to set the\n            fields to include.\n            "")]=None, exclude: Annotated[Optional[IncEx], Doc(""\n            Pydantic's `exclude` parameter, passed to Pydantic models to set the\n            fields to exclude.\n            "")]=None, by_alias: Annotated[bool, Doc(""\n            Pydantic's `by_alias` parameter, passed to Pydantic models to define if\n            the output should use the alias names (when provided) or the Python\n            attribute names. In an API, if you set an alias, it's probably because you\n            want to use it in the result, so you probably want to leave this set to\n            `True`.\n            "")]=True, exclude_unset: Annotated[bool, Doc(""\n            Pydantic's `exclude_unset` parameter, passed to Pydantic models to define\n            if it should exclude from the output the fields that were not explicitly\n            set (and that only had their default values).\n            "")]=False, exclude_defaults: Annotated[bool, Doc(""\n            Pydantic's `exclude_defaults` parameter, passed to Pydantic models to define\n            if it should exclude from the output the fields that had the same default\n            value, even when they were explicitly set.\n            "")]=False, exclude_none: Annotated[bool, Doc(""\n            Pydantic's `exclude_none` parameter, passed to Pydantic models to define\n            if it should exclude from the output any fields that have a `None` value.\n            "")]=False, custom_encoder: Annotated[Optional[Dict[Any, Callable[[Any], Any]]], Doc(""\n            Pydantic's `custom_encoder` parameter, passed to Pydantic models to define\n            a custom encoder.\n            "")]=None, sqlalchemy_safe: Annotated[bool, Doc(""\n            Exclude from the output any fields that start with the name `_sa`.\n\n            This is mainly a hack for compatibility with SQLAlchemy objects, they\n            store internal SQLAlchemy-specific state in attributes named with `_sa`,\n            and those objects can't (and shouldn't be) serialized to JSON.\n            "")]=True) -> Any","def jsonable_encoder(obj: Annotated[Any, Doc('\n            The input object to convert to JSON.\n            ')], include: Annotated[Optional[IncEx], Doc(""\n            Pydantic's `include` parameter, passed to Pydantic models to set the\n            fields to include.\n            "")]=None, exclude: Annotated[Optional[IncEx], Doc(""\n            Pydantic's `exclude` parameter, passed to Pydantic models to set the\n            fields to exclude.\n            "")]=None, by_alias: Annotated[bool, Doc(""\n            Pydantic's `by_alias` parameter, passed to Pydantic models to define if\n            the output should use the alias names (when provided) or the Python\n            attribute names. In an API, if you set an alias, it's probably because you\n            want to use it in the result, so you probably want to leave this set to\n            `True`.\n            "")]=True, exclude_unset: Annotated[bool, Doc(""\n            Pydantic's `exclude_unset` parameter, passed to Pydantic models to define\n            if it should exclude from the output the fields that were not explicitly\n            set (and that only had their default values).\n            "")]=False, exclude_defaults: Annotated[bool, Doc(""\n            Pydantic's `exclude_defaults` parameter, passed to Pydantic models to define\n            if it should exclude from the output the fields that had the same default\n            value, even when they were explicitly set.\n            "")]=False, exclude_none: Annotated[bool, Doc(""\n            Pydantic's `exclude_none` parameter, passed to Pydantic models to define\n            if it should exclude from the output any fields that have a `None` value.\n            "")]=False, custom_encoder: Annotated[Optional[Dict[Any, Callable[[Any], Any]]], Doc(""\n            Pydantic's `custom_encoder` parameter, passed to Pydantic models to define\n            a custom encoder.\n            "")]=None, sqlalchemy_safe: Annotated[bool, Doc(""\n            Exclude from the output any fields that start with the name `_sa`.\n\n            This is mainly a hack for compatibility with SQLAlchemy objects, they\n            store internal SQLAlchemy-specific state in attributes named with `_sa`,\n            and those objects can't (and shouldn't be) serialized to JSON.\n            "")]=True) -> Any","def jsonable_encoder(
+    obj: Annotated[
+        Any,
+        Doc(
+            """"""
+            The input object to convert to JSON.
+            """"""
+        ),
+    ],
+    include: Annotated[
+        Optional[IncEx],
+        Doc(
+            """"""
+            Pydantic's `include` parameter, passed to Pydantic models to set the
+            fields to include.
+            """"""
+        ),
+    ] = None,
+    exclude: Annotated[
+        Optional[IncEx],
+        Doc(
+            """"""
+            Pydantic's `exclude` parameter, passed to Pydantic models to set the
+            fields to exclude.
+            """"""
+        ),
+    ] = None,
+    by_alias: Annotated[
+        bool,
+        Doc(
+            """"""
+            Pydantic's `by_alias` parameter, passed to Pydantic models to define if
+            the output should use the alias names (when provided) or the Python
+            attribute names. In an API, if you set an alias, it's probably because you
+            want to use it in the result, so you probably want to leave this set to
+            `True`.
+            """"""
+        ),
+    ] = True,
+    exclude_unset: Annotated[
+        bool,
+        Doc(
+            """"""
+            Pydantic's `exclude_unset` parameter, passed to Pydantic models to define
+            if it should exclude from the output the fields that were not explicitly
+            set (and that only had their default values).
+            """"""
+        ),
+    ] = False,
+    exclude_defaults: Annotated[
+        bool,
+        Doc(
+            """"""
+            Pydantic's `exclude_defaults` parameter, passed to Pydantic models to define
+            if it should exclude from the output the fields that had the same default
+            value, even when they were explicitly set.
+            """"""
+        ),
+    ] = False,
+    exclude_none: Annotated[
+        bool,
+        Doc(
+            """"""
+            Pydantic's `exclude_none` parameter, passed to Pydantic models to define
+            if it should exclude from the output any fields that have a `None` value.
+            """"""
+        ),
+    ] = False,
+    custom_encoder: Annotated[
+        Optional[Dict[Any, Callable[[Any], Any]]],
+        Doc(
+            """"""
+            Pydantic's `custom_encoder` parameter, passed to Pydantic models to define
+            a custom encoder.
+            """"""
+        ),
+    ] = None,
+    sqlalchemy_safe: Annotated[
+        bool,
+        Doc(
+            """"""
+            Exclude from the output any fields that start with the name `_sa`.
+
+            This is mainly a hack for compatibility with SQLAlchemy objects, they
+            store internal SQLAlchemy-specific state in attributes named with `_sa`,
+            and those objects can't (and shouldn't be) serialized to JSON.
+            """"""
+        ),
+    ] = True,
+) -> Any:
+    """"""
+    Convert any object to something that can be encoded in JSON.
+
+    This is used internally by FastAPI to make sure anything you return can be
+    encoded as JSON before it is sent to the client.
+
+    You can also use it yourself, for example to convert objects before saving them
+    in a database that supports only JSON.
+
+    Read more about it in the
+    [FastAPI docs for JSON Compatible Encoder](https://fastapi.tiangolo.com/tutorial/encoder/).
+    """"""
+    custom_encoder = custom_encoder or {}
+    if custom_encoder:
+        if type(obj) in custom_encoder:
+            return custom_encoder[type(obj)](obj)
+        else:
+            for encoder_type, encoder_instance in custom_encoder.items():
+                if isinstance(obj, encoder_type):
+                    return encoder_instance(obj)
+    if include is not None and not isinstance(include, (set, dict)):
+        include = set(include)
+    if exclude is not None and not isinstance(exclude, (set, dict)):
+        exclude = set(exclude)
+    if isinstance(obj, BaseModel):
+        # TODO: remove when deprecating Pydantic v1
+        encoders: Dict[Any, Any] = {}
+        if not PYDANTIC_V2:
+            encoders = getattr(obj.__config__, ""json_encoders"", {})  # type: ignore[attr-defined]
+            if custom_encoder:
+                encoders.update(custom_encoder)
+        obj_dict = _model_dump(
+            obj,
+            mode=""json"",
+            include=include,
+            exclude=exclude,
+            by_alias=by_alias,
+            exclude_unset=exclude_unset,
+            exclude_none=exclude_none,
+            exclude_defaults=exclude_defaults,
+        )
+        if ""__root__"" in obj_dict:
+            obj_dict = obj_dict[""__root__""]
+        return jsonable_encoder(
+            obj_dict,
+            exclude_none=exclude_none,
+            exclude_defaults=exclude_defaults,
+            # TODO: remove when deprecating Pydantic v1
+            custom_encoder=encoders,
+            sqlalchemy_safe=sqlalchemy_safe,
+        )
+    if dataclasses.is_dataclass(obj):
+        obj_dict = dataclasses.asdict(obj)
+        return jsonable_encoder(
+            obj_dict,
+            include=include,
+            exclude=exclude,
+            by_alias=by_alias,
+            exclude_unset=exclude_unset,
+            exclude_defaults=exclude_defaults,
+            exclude_none=exclude_none,
+            custom_encoder=custom_encoder,
+            sqlalchemy_safe=sqlalchemy_safe,
+        )
+    if isinstance(obj, Enum):
+        return obj.value
+    if isinstance(obj, PurePath):
+        return str(obj)
+    if isinstance(obj, (str, int, float, type(None))):
+        return obj
+    if isinstance(obj, UndefinedType):
+        return None
+    if isinstance(obj, dict):
+        encoded_dict = {}
+        allowed_keys = set(obj.keys())
+        if include is not None:
+            allowed_keys &= set(include)
+        if exclude is not None:
+            allowed_keys -= set(exclude)
+        for key, value in obj.items():
+            if (
+                (
+                    not sqlalchemy_safe
+                    or (not isinstance(key, str))
+                    or (not key.startswith(""_sa""))
+                )
+                and (value is not None or not exclude_none)
+                and key in allowed_keys
+            ):
+                encoded_key = jsonable_encoder(
+                    key,
+                    by_alias=by_alias,
+                    exclude_unset=exclude_unset,
+                    exclude_none=exclude_none,
+                    custom_encoder=custom_encoder,
+                    sqlalchemy_safe=sqlalchemy_safe,
+                )
+                encoded_value = jsonable_encoder(
+                    value,
+                    by_alias=by_alias,
+                    exclude_unset=exclude_unset,
+                    exclude_none=exclude_none,
+                    custom_encoder=custom_encoder,
+                    sqlalchemy_safe=sqlalchemy_safe,
+                )
+                encoded_dict[encoded_key] = encoded_value
+        return encoded_dict
+    if isinstance(obj, (list, set, frozenset, GeneratorType, tuple, deque)):
+        encoded_list = []
+        for item in obj:
+            encoded_list.append(
+                jsonable_encoder(
+                    item,
+                    include=include,
+                    exclude=exclude,
+                    by_alias=by_alias,
+                    exclude_unset=exclude_unset,
+                    exclude_defaults=exclude_defaults,
+                    exclude_none=exclude_none,
+                    custom_encoder=custom_encoder,
+                    sqlalchemy_safe=sqlalchemy_safe,
+                )
+            )
+        return encoded_list
+
+    if type(obj) in ENCODERS_BY_TYPE:
+        return ENCODERS_BY_TYPE[type(obj)](obj)
+    for encoder, classes_tuple in encoders_by_class_tuples.items():
+        if isinstance(obj, classes_tuple):
+            return encoder(obj)
+
+    try:
+        data = dict(obj)
+    except Exception as e:
+        errors: List[Exception] = []
+        errors.append(e)
+        try:
+            data = vars(obj)
+        except Exception as e:
+            errors.append(e)
+            raise ValueError(errors) from e
+    return jsonable_encoder(
+        data,
+        include=include,
+        exclude=exclude,
+        by_alias=by_alias,
+        exclude_unset=exclude_unset,
+        exclude_defaults=exclude_defaults,
+        exclude_none=exclude_none,
+        custom_encoder=custom_encoder,
+        sqlalchemy_safe=sqlalchemy_safe,
+    )","Convert any object to something that can be encoded in JSON.
+
+This is used internally by FastAPI to make sure anything you return can be
+encoded as JSON before it is sent to the client.
+
+You can also use it yourself, for example to convert objects before saving them
+in a database that supports only JSON.
+
+Read more about it in the
+[FastAPI docs for JSON Compatible Encoder](https://fastapi.tiangolo.com/tutorial/encoder/).",1,68,0.0,0,aucun
+DOC-00658,fastapi,0.115.0,MIT,fastapi/exceptions.py,FastAPIError,classe,1,,143,146,4,,,class FastAPIError(RuntimeError),class FastAPIError(RuntimeError),"class FastAPIError(RuntimeError):
+    """"""
+    A generic, FastAPI-specific error.
+    """"""","A generic, FastAPI-specific error.",1,4,,0,aucun
+DOC-00659,fastapi,0.115.0,MIT,fastapi/exceptions.py,ValidationException,classe,1,,149,154,6,,,class ValidationException(Exception),class ValidationException(Exception),"class ValidationException(Exception):
+    def __init__(self, errors: Sequence[Any]) -> None:
+        self._errors = errors
+
+    def errors(self) -> Sequence[Any]:
+        return self._errors",,0,0,,0,aucun
+DOC-00693,fastapi,0.115.0,MIT,fastapi/openapi/models.py,PathItem,classe,1,,315,328,14,,,class PathItem(BaseModelWithConfig),class PathItem(BaseModelWithConfig),"class PathItem(BaseModelWithConfig):
+    ref: Optional[str] = Field(default=None, alias=""$ref"")
+    summary: Optional[str] = None
+    description: Optional[str] = None
+    get: Optional[Operation] = None
+    put: Optional[Operation] = None
+    post: Optional[Operation] = None
+    delete: Optional[Operation] = None
+    options: Optional[Operation] = None
+    head: Optional[Operation] = None
+    patch: Optional[Operation] = None
+    trace: Optional[Operation] = None
+    servers: Optional[List[Server]] = None
+    parameters: Optional[List[Union[Parameter, Reference]]] = None",,0,0,,0,aucun
+DOC-00710,fastapi,0.115.0,MIT,fastapi/openapi/models.py,OpenAPI,classe,1,,429,440,12,,,class OpenAPI(BaseModelWithConfig),class OpenAPI(BaseModelWithConfig),"class OpenAPI(BaseModelWithConfig):
+    openapi: str
+    info: Info
+    jsonSchemaDialect: Optional[str] = None
+    servers: Optional[List[Server]] = None
+    # Using Any for Specification Extensions
+    paths: Optional[Dict[str, Union[PathItem, Any]]] = None
+    webhooks: Optional[Dict[str, Union[PathItem, Reference]]] = None
+    components: Optional[Components] = None
+    security: Optional[List[Dict[str, List[str]]]] = None
+    tags: Optional[List[Tag]] = None
+    externalDocs: Optional[ExternalDocumentation] = None",,0,0,,0,aucun
+DOC-00742,fastapi,0.115.0,MIT,fastapi/params.py,Cookie.__init__,methode,0,,394,472,79,30.0,,"def __init__(self, default: Any=Undefined, *, default_factory: Union[Callable[[], Any], None]=_Unset, annotation: Optional[Any]=None, alias: Optional[str]=None, alias_priority: Union[int, None]=_Unset, validation_alias: Union[str, None]=None, serialization_alias: Union[str, None]=None, title: Optional[str]=None, description: Optional[str]=None, gt: Optional[float]=None, ge: Optional[float]=None, lt: Optional[float]=None, le: Optional[float]=None, min_length: Optional[int]=None, max_length: Optional[int]=None, pattern: Optional[str]=None, regex: Annotated[Optional[str], deprecated('Deprecated in FastAPI 0.100.0 and Pydantic v2, use `pattern` instead.')]=None, discriminator: Union[str, None]=None, strict: Union[bool, None]=_Unset, multiple_of: Union[float, None]=_Unset, allow_inf_nan: Union[bool, None]=_Unset, max_digits: Union[int, None]=_Unset, decimal_places: Union[int, None]=_Unset, examples: Optional[List[Any]]=None, example: Annotated[Optional[Any], deprecated('Deprecated in OpenAPI 3.1.0 that now uses JSON Schema 2020-12, although still supported. Use examples instead.')]=_Unset, openapi_examples: Optional[Dict[str, Example]]=None, deprecated: Union[deprecated, str, bool, None]=None, include_in_schema: bool=True, json_schema_extra: Union[Dict[str, Any], None]=None, **extra: Any)","def __init__(self, default: Any=Undefined, *, default_factory: Union[Callable[[], Any], None]=_Unset, annotation: Optional[Any]=None, alias: Optional[str]=None, alias_priority: Union[int, None]=_Unset, validation_alias: Union[str, None]=None, serialization_alias: Union[str, None]=None, title: Optional[str]=None, description: Optional[str]=None, gt: Optional[float]=None, ge: Optional[float]=None, lt: Optional[float]=None, le: Optional[float]=None, min_length: Optional[int]=None, max_length: Optional[int]=None, pattern: Optional[str]=None, regex: Annotated[Optional[str], deprecated('Deprecated in FastAPI 0.100.0 and Pydantic v2, use `pattern` instead.')]=None, discriminator: Union[str, None]=None, strict: Union[bool, None]=_Unset, multiple_of: Union[float, None]=_Unset, allow_inf_nan: Union[bool, None]=_Unset, max_digits: Union[int, None]=_Unset, decimal_places: Union[int, None]=_Unset, examples: Optional[List[Any]]=None, example: Annotated[Optional[Any], deprecated('Deprecated in OpenAPI 3.1.0 that now uses JSON Schema 2020-12, although still supported. Use examples instead.')]=_Unset, openapi_examples: Optional[Dict[str, Example]]=None, deprecated: Union[deprecated, str, bool, None]=None, include_in_schema: bool=True, json_schema_extra: Union[Dict[str, Any], None]=None, **extra: Any)","def __init__(
+        self,
+        default: Any = Undefined,
+        *,
+        default_factory: Union[Callable[[], Any], None] = _Unset,
+        annotation: Optional[Any] = None,
+        alias: Optional[str] = None,
+        alias_priority: Union[int, None] = _Unset,
+        # TODO: update when deprecating Pydantic v1, import these types
+        # validation_alias: str | AliasPath | AliasChoices | None
+        validation_alias: Union[str, None] = None,
+        serialization_alias: Union[str, None] = None,
+        title: Optional[str] = None,
+        description: Optional[str] = None,
+        gt: Optional[float] = None,
+        ge: Optional[float] = None,
+        lt: Optional[float] = None,
+        le: Optional[float] = None,
+        min_length: Optional[int] = None,
+        max_length: Optional[int] = None,
+        pattern: Optional[str] = None,
+        regex: Annotated[
+            Optional[str],
+            deprecated(
+                ""Deprecated in FastAPI 0.100.0 and Pydantic v2, use `pattern` instead.""
+            ),
+        ] = None,
+        discriminator: Union[str, None] = None,
+        strict: Union[bool, None] = _Unset,
+        multiple_of: Union[float, None] = _Unset,
+        allow_inf_nan: Union[bool, None] = _Unset,
+        max_digits: Union[int, None] = _Unset,
+        decimal_places: Union[int, None] = _Unset,
+        examples: Optional[List[Any]] = None,
+        example: Annotated[
+            Optional[Any],
+            deprecated(
+                ""Deprecated in OpenAPI 3.1.0 that now uses JSON Schema 2020-12, ""
+                ""although still supported. Use examples instead.""
+            ),
+        ] = _Unset,
+        openapi_examples: Optional[Dict[str, Example]] = None,
+        deprecated: Union[deprecated, str, bool, None] = None,
+        include_in_schema: bool = True,
+        json_schema_extra: Union[Dict[str, Any], None] = None,
+        **extra: Any,
+    ):
+        super().__init__(
+            default=default,
+            default_factory=default_factory,
+            annotation=annotation,
+            alias=alias,
+            alias_priority=alias_priority,
+            validation_alias=validation_alias,
+            serialization_alias=serialization_alias,
+            title=title,
+            description=description,
+            gt=gt,
+            ge=ge,
+            lt=lt,
+            le=le,
+            min_length=min_length,
+            max_length=max_length,
+            pattern=pattern,
+            regex=regex,
+            discriminator=discriminator,
+            strict=strict,
+            multiple_of=multiple_of,
+            allow_inf_nan=allow_inf_nan,
+            max_digits=max_digits,
+            decimal_places=decimal_places,
+            deprecated=deprecated,
+            example=example,
+            examples=examples,
+            openapi_examples=openapi_examples,
+            include_in_schema=include_in_schema,
+            json_schema_extra=json_schema_extra,
+            **extra,
+        )",,0,0,0.0,0,aucun
+DOC-00755,fastapi,0.115.0,MIT,fastapi/responses.py,UJSONResponse,classe,1,,23,33,11,,,class UJSONResponse(JSONResponse),class UJSONResponse(JSONResponse),"class UJSONResponse(JSONResponse):
+    """"""
+    JSON response using the high-performance ujson library to serialize data to JSON.
+
+    Read more about it in the
+    [FastAPI docs for Custom Response - HTML, Stream, File, others](https://fastapi.tiangolo.com/advanced/custom-response/).
+    """"""
+
+    def render(self, content: Any) -> bytes:
+        assert ujson is not None, ""ujson must be installed to use UJSONResponse""
+        return ujson.dumps(content, ensure_ascii=False).encode(""utf-8"")","JSON response using the high-performance ujson library to serialize data to JSON.
+
+Read more about it in the
+[FastAPI docs for Custom Response - HTML, Stream, File, others](https://fastapi.tiangolo.com/advanced/custom-response/).",1,28,,0,aucun
+DOC-00779,fastapi,0.115.0,MIT,fastapi/routing.py,APIRouter.websocket_route,methode,1,,1111,1118,8,2.0,"Callable[[DecoratedCallable], DecoratedCallable]","def websocket_route(self, path: str, name: Union[str, None]=None) -> Callable[[DecoratedCallable], DecoratedCallable]","def websocket_route(self, path: str, name: Union[str, None]=None) -> Callable[[DecoratedCallable], DecoratedCallable]","def websocket_route(
+        self, path: str, name: Union[str, None] = None
+    ) -> Callable[[DecoratedCallable], DecoratedCallable]:
+        def decorator(func: DecoratedCallable) -> DecoratedCallable:
+            self.add_websocket_route(path, func, name=name)
+            return func
+
+        return decorator",,0,0,0.0,0,aucun
+DOC-00811,fastapi,0.115.0,MIT,fastapi/security/http.py,HTTPBearer,classe,1,,220,321,102,,,class HTTPBearer(HTTPBase),class HTTPBearer(HTTPBase),"class HTTPBearer(HTTPBase):
+    """"""
+    HTTP Bearer token authentication.
+
+    ## Usage
+
+    Create an instance object and use that object as the dependency in `Depends()`.
+
+    The dependency result will be an `HTTPAuthorizationCredentials` object containing
+    the `scheme` and the `credentials`.
+
+    ## Example
+
+    ```python
+    from typing import Annotated
+
+    from fastapi import Depends, FastAPI
+    from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+    app = FastAPI()
+
+    security = HTTPBearer()
+
+
+    @app.get(""/users/me"")
+    def read_current_user(
+        credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]
+    ):
+        return {""scheme"": credentials.scheme, ""credentials"": credentials.credentials}
+    ```
+    """"""
+
+    def __init__(
+        self,
+        *,
+        bearerFormat: Annotated[Optional[str], Doc(""Bearer token format."")] = None,
+        scheme_name: Annotated[
+            Optional[str],
+            Doc(
+                """"""
+                Security scheme name.
+
+                It will be included in the generated OpenAPI (e.g. visible at `/docs`).
+                """"""
+            ),
+        ] = None,
+        description: Annotated[
+            Optional[str],
+            Doc(
+                """"""
+                Security scheme description.
+
+                It will be included in the generated OpenAPI (e.g. visible at `/docs`).
+                """"""
+            ),
+        ] = None,
+        auto_error: Annotated[
+            bool,
+            Doc(
+                """"""
+                By default, if the HTTP Bearer token not provided (in an
+                `Authorization` header), `HTTPBearer` will automatically cancel the
+                request and send the client an error.
+
+                If `auto_error` is set to `False`, when the HTTP Bearer token
+                is not available, instead of erroring out, the dependency result will
+                be `None`.
+
+                This is useful when you want to have optional authentication.
+
+                It is also useful when you want to have authentication that can be
+                provided in one of multiple optional ways (for example, in an HTTP
+                Bearer token or in a cookie).
+                """"""
+            ),
+        ] = True,
+    ):
+        self.model = HTTPBearerModel(bearerFormat=bearerFormat, description=description)
+        self.scheme_name = scheme_name or self.__class__.__name__
+        self.auto_error = auto_error
+
+    async def __call__(
+        self, request: Request
+    ) -> Optional[HTTPAuthorizationCredentials]:
+        authorization = request.headers.get(""Authorization"")
+        scheme, credentials = get_authorization_scheme_param(authorization)
+        if not (authorization and scheme and credentials):
+            if self.auto_error:
+                raise HTTPException(
+                    status_code=HTTP_403_FORBIDDEN, detail=""Not authenticated""
+                )
+            else:
+                return None
+        if scheme.lower() != ""bearer"":
+            if self.auto_error:
+                raise HTTPException(
+                    status_code=HTTP_403_FORBIDDEN,
+                    detail=""Invalid authentication credentials"",
+                )
+            else:
+                return None
+        return HTTPAuthorizationCredentials(scheme=scheme, credentials=credentials)","HTTP Bearer token authentication.
+
+## Usage
+
+Create an instance object and use that object as the dependency in `Depends()`.
+
+The dependency result will be an `HTTPAuthorizationCredentials` object containing
+the `scheme` and the `credentials`.
+
+## Example
+
+```python
+from typing import Annotated
+
+from fastapi import Depends, FastAPI
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+app = FastAPI()
+
+security = HTTPBearer()
+
+
+@app.get(""/users/me"")
+def read_current_user(
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]
+):
+    return {""scheme"": credentials.scheme, ""credentials"": credentials.credentials}
+```",1,69,,0,aucun
+DOC-00854,flask,3.0.3,BSD-3-Clause,flask/app.py,Flask.create_url_adapter,methode,1,,401,439,39,1.0,MapAdapter | None,"def create_url_adapter(self, request: Request | None) -> MapAdapter | None","def create_url_adapter(self, request_v2: Request | None) -> MapAdapter | None","def create_url_adapter(self, request_v2: Request | None) -> MapAdapter | None:
+    """"""Creates a URL adapter for the given request. The URL adapter
+        is created at a point where the request context is not yet set
+        up so the request is passed explicitly.
+
+        .. versionadded:: 0.6
+
+        .. versionchanged:: 0.9
+           This can now also be called without a request object when the
+           URL adapter is created for the application context.
+
+        .. versionchanged:: 1.0
+            :data:`SERVER_NAME` no longer implicitly enables subdomain
+            matching. Use :attr:`subdomain_matching` instead.
+        """"""
+    if request is not None:
+        if not self.subdomain_matching:
+            subdomain = self.url_map.default_subdomain or None
+        else:
+            subdomain = None
+        return self.url_map.bind_to_environ(request.environ, server_name=self.config['SERVER_NAME'], subdomain=subdomain)
+    if self.config['SERVER_NAME'] is not None:
+        return self.url_map.bind(self.config['SERVER_NAME'], script_name=self.config['APPLICATION_ROOT'], url_scheme=self.config['PREFERRED_URL_SCHEME'])
+    return None","Creates a URL adapter for the given request. The URL adapter
+is created at a point where the request context is not yet set
+up so the request is passed explicitly.
+
+.. versionadded:: 0.6
+
+.. versionchanged:: 0.9
+   This can now also be called without a request object when the
+   URL adapter is created for the application context.
+
+.. versionchanged:: 1.0
+    :data:`SERVER_NAME` no longer implicitly enables subdomain
+    matching. Use :attr:`subdomain_matching` instead.",1,70,0.0,1,parametre_renomme
+DOC-00873,flask,3.0.3,BSD-3-Clause,flask/app.py,Flask.ensure_sync,methode,1,,929,941,13,2.0,"t.Callable[..., t.Any]","def ensure_sync(self, func: t.Callable[..., t.Any]) -> t.Callable[..., t.Any]","def ensure_sync(self, func: t.Callable[..., t.Any], *, timeout_s: float=30.0) -> t.Callable[..., t.Any]","def ensure_sync(self, func: t.Callable[..., t.Any], *, timeout_s: float=30.0) -> t.Callable[..., t.Any]:
+    """"""Ensure that the function is synchronous for WSGI workers.
+        Plain ``def`` functions are returned as-is. ``async def``
+        functions are wrapped to run and wait for the response.
+
+        Override this method to change how the app runs async views.
+
+        .. versionadded:: 2.0
+        """"""
+    if iscoroutinefunction(func):
+        return self.async_to_sync(func)
+    return func","Ensure that the function is synchronous for WSGI workers.
+Plain ``def`` functions are returned as-is. ``async def``
+functions are wrapped to run and wait for the response.
+
+Override this method to change how the app runs async views.
+
+.. versionadded:: 2.0",1,41,0.0,1,parametre_ajoute
+DOC-00878,flask,3.0.3,BSD-3-Clause,flask/app.py,Flask.process_response,methode,1,,1260,1286,27,1.0,Response,"def process_response(self, response: Response) -> Response","def process_response(self, response: Response) -> Response","def process_response(self, response: Response) -> Response:
+        """"""Can be overridden in order to modify the response object
+        before it's sent to the WSGI server.  By default this will
+        call all the :meth:`after_request` decorated functions.
+
+        .. versionchanged:: 0.5
+           As of Flask 0.5 the functions registered for after request
+           execution are called in reverse order of registration.
+
+        :param response: a :attr:`response_class` object.
+        :return: a new response object or the same, has to be an
+                 instance of :attr:`response_class`.
+        """"""
+        ctx = request_ctx._get_current_object()  # type: ignore[attr-defined]
+
+        for func in ctx._after_request_functions:
+            response = self.ensure_sync(func)(response)
+
+        for name in chain(request.blueprints, (None,)):
+            if name in self.after_request_funcs:
+                for func in reversed(self.after_request_funcs[name]):
+                    response = self.ensure_sync(func)(response)
+
+        if not self.session_interface.is_null_session(ctx.session):
+            self.session_interface.save_session(self, ctx.session, response)
+
+        return response","Can be overridden in order to modify the response object
+before it's sent to the WSGI server.  By default this will
+call all the :meth:`after_request` decorated functions.
+
+.. versionchanged:: 0.5
+   As of Flask 0.5 the functions registered for after request
+   execution are called in reverse order of registration.
+
+:param response: a :attr:`response_class` object.
+:return: a new response object or the same, has to be an
+         instance of :attr:`response_class`.",1,68,1.0,0,aucun
+DOC-00881,flask,3.0.3,BSD-3-Clause,flask/app.py,Flask.app_context,methode,1,,1348,1367,20,0.0,AppContext,def app_context(self) -> AppContext,def app_context(self) -> AppContext,"def app_context(self) -> AppContext:
+        """"""Create an :class:`~flask.ctx.AppContext`. Use as a ``with``
+        block to push the context, which will make :data:`current_app`
+        point at this application.
+
+        An application context is automatically pushed by
+        :meth:`RequestContext.push() <flask.ctx.RequestContext.push>`
+        when handling a request, and when running a CLI command. Use
+        this to manually create a context outside of these situations.
+
+        ::
+
+            with app.app_context():
+                init_db()
+
+        See :doc:`/appcontext`.
+
+        .. versionadded:: 0.9
+        """"""
+        return AppContext(self)","Create an :class:`~flask.ctx.AppContext`. Use as a ``with``
+block to push the context, which will make :data:`current_app`
+point at this application.
+
+An application context is automatically pushed by
+:meth:`RequestContext.push() <flask.ctx.RequestContext.push>`
+when handling a request, and when running a CLI command. Use
+this to manually create a context outside of these situations.
+
+::
+
+    with app.app_context():
+        init_db()
+
+See :doc:`/appcontext`.
+
+.. versionadded:: 0.9",1,59,,0,aucun
+DOC-00883,flask,3.0.3,BSD-3-Clause,flask/app.py,Flask.test_request_context,methode,1,,1385,1439,55,2.0,RequestContext,"def test_request_context(self, *args: t.Any, **kwargs: t.Any) -> RequestContext","def test_request_context(self, *args: t.Any, **kwargs: t.Any) -> RequestContext","def test_request_context(self, *args: t.Any, **kwargs: t.Any) -> RequestContext:
+        """"""Create a :class:`~flask.ctx.RequestContext` for a WSGI
+        environment created from the given values. This is mostly useful
+        during testing, where you may want to run a function that uses
+        request data without dispatching a full request.
+
+        See :doc:`/reqcontext`.
+
+        Use a ``with`` block to push the context, which will make
+        :data:`request` point at the request for the created
+        environment. ::
+
+            with app.test_request_context(...):
+                generate_report()
+
+        When using the shell, it may be easier to push and pop the
+        context manually to avoid indentation. ::
+
+            ctx = app.test_request_context(...)
+            ctx.push()
+            ...
+            ctx.pop()
+
+        Takes the same arguments as Werkzeug's
+        :class:`~werkzeug.test.EnvironBuilder`, with some defaults from
+        the application. See the linked Werkzeug docs for most of the
+        available arguments. Flask-specific behavior is listed here.
+
+        :param path: URL path being requested.
+        :param base_url: Base URL where the app is being served, which
+            ``path`` is relative to. If not given, built from
+            :data:`PREFERRED_URL_SCHEME`, ``subdomain``,
+            :data:`SERVER_NAME`, and :data:`APPLICATION_ROOT`.
+        :param subdomain: Subdomain name to append to
+            :data:`SERVER_NAME`.
+        :param url_scheme: Scheme to use instead of
+            :data:`PREFERRED_URL_SCHEME`.
+        :param data: The request body, either as a string or a dict of
+            form keys and values.
+        :param json: If given, this is serialized as JSON and passed as
+            ``data``. Also defaults ``content_type`` to
+            ``application/json``.
+        :param args: other positional arguments passed to
+            :class:`~werkzeug.test.EnvironBuilder`.
+        :param kwargs: other keyword arguments passed to
+            :class:`~werkzeug.test.EnvironBuilder`.
+        """"""
+        from .testing import EnvironBuilder
+
+        builder = EnvironBuilder(self, *args, **kwargs)
+
+        try:
+            return self.request_context(builder.get_environ())
+        finally:
+            builder.close()","Create a :class:`~flask.ctx.RequestContext` for a WSGI
+environment created from the given values. This is mostly useful
+during testing, where you may want to run a function that uses
+request data without dispatching a full request.
+
+See :doc:`/reqcontext`.
+
+Use a ``with`` block to push the context, which will make
+:data:`request` point at the request for the created
+environment. ::
+
+    with app.test_request_context(...):
+        generate_report()
+
+When using the shell, it may be easier to push and pop the
+context manually to avoid indentation. ::
+
+    ctx = app.test_request_context(...)
+    ctx.push()
+    ...
+    ctx.pop()
+
+Takes the same arguments as Werkzeug's
+:class:`~werkzeug.test.EnvironBuilder`, with some defaults from
+the application. See the linked Werkzeug docs for most of the
+available arguments. Flask-specific behavior is listed here.
+
+:param path: URL path being requested.
+:param base_url: Base URL where the app is being served, which
+    ``path`` is relative to. If not given, built from
+    :data:`PREFERRED_URL_SCHEME`, ``subdomain``,
+    :data:`SERVER_NAME`, and :data:`APPLICATION_ROOT`.
+:param subdomain: Subdomain name to append to
+    :data:`SERVER_NAME`.
+:param url_scheme: Scheme to use instead of
+    :data:`PREFERRED_URL_SCHEME`.
+:param data: The request body, either as a string or a dict of
+    form keys and values.
+:param json: If given, this is serialized as JSON and passed as
+    ``data``. Also defaults ``content_type`` to
+    ``application/json``.
+:param args: other positional arguments passed to
+    :class:`~werkzeug.test.EnvironBuilder`.
+:param kwargs: other keyword arguments passed to
+    :class:`~werkzeug.test.EnvironBuilder`.",1,213,1.0,0,aucun
+DOC-00892,flask,3.0.3,BSD-3-Clause,flask/blueprints.py,Blueprint.open_resource,methode,1,,104,129,26,2.0,t.IO[t.AnyStr],"def open_resource(self, resource: str, mode: str='rb') -> t.IO[t.AnyStr]","def open_resource(self, resource_v2: str, mode: str='rb') -> t.IO[t.AnyStr]","def open_resource(self, resource_v2: str, mode: str='rb') -> t.IO[t.AnyStr]:
+    """"""Open a resource file relative to :attr:`root_path` for
+        reading.
+
+        For example, if the file ``schema.sql`` is next to the file
+        ``app.py`` where the ``Flask`` app is defined, it can be opened
+        with:
+
+        .. code-block:: python
+
+            with app.open_resource(""schema.sql"") as f:
+                conn.executescript(f.read())
+
+        :param resource: Path to the resource relative to
+            :attr:`root_path`.
+        :param mode: Open the file in this mode. Only reading is
+            supported, valid values are ""r"" (or ""rt"") and ""rb"".
+
+        Note this is a duplicate of the same method in the Flask
+        class.
+
+        """"""
+    if mode not in {'r', 'rt', 'rb'}:
+        raise ValueError('Resources can only be opened for reading.')
+    return open(os.path.join(self.root_path, resource), mode)","Open a resource file relative to :attr:`root_path` for
+reading.
+
+For example, if the file ``schema.sql`` is next to the file
+``app.py`` where the ``Flask`` app is defined, it can be opened
+with:
+
+.. code-block:: python
+
+    with app.open_resource(""schema.sql"") as f:
+        conn.executescript(f.read())
+
+:param resource: Path to the resource relative to
+    :attr:`root_path`.
+:param mode: Open the file in this mode. Only reading is
+    supported, valid values are ""r"" (or ""rt"") and ""rb"".
+
+Note this is a duplicate of the same method in the Flask
+class.",1,82,0.5,1,parametre_renomme
+DOC-00906,flask,3.0.3,BSD-3-Clause,flask/cli.py,with_appcontext,fonction,1,,366,388,23,2.0,F,def with_appcontext(f: F) -> F,"def with_appcontext(f: F, *, timeout_s: float=30.0) -> F","def with_appcontext(f: F, *, timeout_s: float=30.0) -> F:
+    """"""Wraps a callback so that it's guaranteed to be executed with the
+    script's application context.
+
+    Custom commands (and their options) registered under ``app.cli`` or
+    ``blueprint.cli`` will always have an app context available, this
+    decorator is not required in that case.
+
+    .. versionchanged:: 2.2
+        The app context is active for subcommands as well as the
+        decorated callback. The app context is always available to
+        ``app.cli`` command and parameter callbacks.
+    """"""
+
+    @click.pass_context
+    def decorator(ctx: click.Context, /, *args: t.Any, **kwargs: t.Any) -> t.Any:
+        if not current_app:
+            app = ctx.ensure_object(ScriptInfo).load_app()
+            ctx.with_resource(app.app_context())
+        return ctx.invoke(f, *args, **kwargs)
+    return update_wrapper(decorator, f)","Wraps a callback so that it's guaranteed to be executed with the
+script's application context.
+
+Custom commands (and their options) registered under ``app.cli`` or
+``blueprint.cli`` will always have an app context available, this
+decorator is not required in that case.
+
+.. versionchanged:: 2.2
+    The app context is active for subcommands as well as the
+    decorated callback. The app context is always available to
+    ``app.cli`` command and parameter callbacks.",1,68,0.0,1,parametre_ajoute
+DOC-00921,flask,3.0.3,BSD-3-Clause,flask/cli.py,_path_is_ancestor,fonction,0,,680,684,5,3.0,bool,"def _path_is_ancestor(path: str, other: str) -> bool","def _path_is_ancestor(path: str, other: str, *, timeout_s: float=30.0) -> bool","def _path_is_ancestor(path: str, other: str, *, timeout_s: float=30.0) -> bool:
+    """"""Take ``other`` and remove the length of ``path`` from it. Then join it
+    to ``path``. If it is the original value, ``path`` is an ancestor of
+    ``other``.""""""
+    return os.path.join(path, other[len(path):].lstrip(os.sep)) == other","Take ``other`` and remove the length of ``path`` from it. Then join it
+to ``path``. If it is the original value, ``path`` is an ancestor of
+``other``.",1,27,0.67,1,parametre_ajoute
+DOC-00953,flask,3.0.3,BSD-3-Clause,flask/ctx.py,_AppCtxGlobals,classe,0,,29,114,86,,,class _AppCtxGlobals,class _AppCtxGlobals,"class _AppCtxGlobals:
+    """"""A plain object. Used as a namespace for storing data during an
+    application context.
+
+    Creating an app context automatically creates this object, which is
+    made available as the :data:`g` proxy.
+
+    .. describe:: 'key' in g
+
+        Check whether an attribute is present.
+
+        .. versionadded:: 0.10
+
+    .. describe:: iter(g)
+
+        Return an iterator over the attribute names.
+
+        .. versionadded:: 0.10
+    """"""
+
+    # Define attr methods to let mypy know this is a namespace object
+    # that has arbitrary attributes.
+
+    def __getattr__(self, name: str) -> t.Any:
+        try:
+            return self.__dict__[name]
+        except KeyError:
+            raise AttributeError(name) from None
+
+    def __setattr__(self, name: str, value: t.Any) -> None:
+        self.__dict__[name] = value
+
+    def __delattr__(self, name: str) -> None:
+        try:
+            del self.__dict__[name]
+        except KeyError:
+            raise AttributeError(name) from None
+
+    def get(self, name: str, default: t.Any | None = None) -> t.Any:
+        """"""Get an attribute by name, or a default value. Like
+        :meth:`dict.get`.
+
+        :param name: Name of attribute to get.
+        :param default: Value to return if the attribute is not present.
+
+        .. versionadded:: 0.10
+        """"""
+        return self.__dict__.get(name, default)
+
+    def pop(self, name: str, default: t.Any = _sentinel) -> t.Any:
+        """"""Get and remove an attribute by name. Like :meth:`dict.pop`.
+
+        :param name: Name of attribute to pop.
+        :param default: Value to return if the attribute is not present,
+            instead of raising a ``KeyError``.
+
+        .. versionadded:: 0.11
+        """"""
+        if default is _sentinel:
+            return self.__dict__.pop(name)
+        else:
+            return self.__dict__.pop(name, default)
+
+    def setdefault(self, name: str, default: t.Any = None) -> t.Any:
+        """"""Get the value of an attribute if it is present, otherwise
+        set and return a default value. Like :meth:`dict.setdefault`.
+
+        :param name: Name of attribute to get.
+        :param default: Value to set and return if the attribute is not
+            present.
+
+        .. versionadded:: 0.11
+        """"""
+        return self.__dict__.setdefault(name, default)
+
+    def __contains__(self, item: str) -> bool:
+        return item in self.__dict__
+
+    def __iter__(self) -> t.Iterator[str]:
+        return iter(self.__dict__)
+
+    def __repr__(self) -> str:
+        ctx = _cv_app.get(None)
+        if ctx is not None:
+            return f""<flask.g of '{ctx.app.name}'>""
+        return object.__repr__(self)","A plain object. Used as a namespace for storing data during an
+application context.
+
+Creating an app context automatically creates this object, which is
+made available as the :data:`g` proxy.
+
+.. describe:: 'key' in g
+
+    Check whether an attribute is present.
+
+    .. versionadded:: 0.10
+
+.. describe:: iter(g)
+
+    Return an iterator over the attribute names.
+
+    .. versionadded:: 0.10",1,57,,0,aucun
+DOC-00984,flask,3.0.3,BSD-3-Clause,flask/debughelpers.py,DebugFilesKeyError.__init__,methode,0,,28,44,17,2.0,,"def __init__(self, request: Request, key: str) -> None","def __init__(self, request: Request, key: str) -> None","def __init__(self, request: Request, key: str) -> None:
+        form_matches = request.form.getlist(key)
+        buf = [
+            f""You tried to access the file {key!r} in the request.files""
+            "" dictionary but it does not exist. The mimetype for the""
+            f"" request is {request.mimetype!r} instead of""
+            "" 'multipart/form-data' which means that no file contents""
+            "" were transmitted. To fix this error you should provide""
+            ' enctype=""multipart/form-data"" in your form.'
+        ]
+        if form_matches:
+            names = "", "".join(repr(x) for x in form_matches)
+            buf.append(
+                ""\n\nThe browser instead transmitted some file names. ""
+                f""This was submitted: {names}""
+            )
+        self.msg = """".join(buf)",,0,0,0.0,0,aucun
+DOC-00990,flask,3.0.3,BSD-3-Clause,flask/debughelpers.py,explain_template_loading_attempts,fonction,1,,124,178,55,3.0,,"def explain_template_loading_attempts(app: App, template: str, attempts: list[tuple[BaseLoader, Scaffold, tuple[str, str | None, t.Callable[[], bool] | None] | None]]) -> None","def explain_template_loading_attempts(app: App, template: str, attempts: list[tuple[BaseLoader, Scaffold, tuple[str, str | None, t.Callable[[], bool] | None] | None]]) -> None","def explain_template_loading_attempts(
+    app: App,
+    template: str,
+    attempts: list[
+        tuple[
+            BaseLoader,
+            Scaffold,
+            tuple[str, str | None, t.Callable[[], bool] | None] | None,
+        ]
+    ],
+) -> None:
+    """"""This should help developers understand what failed""""""
+    info = [f""Locating template {template!r}:""]
+    total_found = 0
+    blueprint = None
+    if request_ctx and request_ctx.request.blueprint is not None:
+        blueprint = request_ctx.request.blueprint
+
+    for idx, (loader, srcobj, triple) in enumerate(attempts):
+        if isinstance(srcobj, App):
+            src_info = f""application {srcobj.import_name!r}""
+        elif isinstance(srcobj, Blueprint):
+            src_info = f""blueprint {srcobj.name!r} ({srcobj.import_name})""
+        else:
+            src_info = repr(srcobj)
+
+        info.append(f""{idx + 1:5}: trying loader of {src_info}"")
+
+        for line in _dump_loader_info(loader):
+            info.append(f""       {line}"")
+
+        if triple is None:
+            detail = ""no match""
+        else:
+            detail = f""found ({triple[1] or '<string>'!r})""
+            total_found += 1
+        info.append(f""       -> {detail}"")
+
+    seems_fishy = False
+    if total_found == 0:
+        info.append(""Error: the template could not be found."")
+        seems_fishy = True
+    elif total_found > 1:
+        info.append(""Warning: multiple loaders returned a match for the template."")
+        seems_fishy = True
+
+    if blueprint is not None and seems_fishy:
+        info.append(
+            ""  The template was looked up from an endpoint that belongs""
+            f"" to the blueprint {blueprint!r}.""
+        )
+        info.append(""  Maybe you did not place a template in the right folder?"")
+        info.append(""  See https://flask.palletsprojects.com/blueprints/#templates"")
+
+    app.logger.info(""\n"".join(info))",This should help developers understand what failed,1,7,0.0,0,aucun
+DOC-00995,flask,3.0.3,BSD-3-Clause,flask/helpers.py,make_response,fonction,1,,127,173,47,1.0,Response,def make_response(*args: t.Any) -> Response,def make_response(*args: t.Any) -> Response,"def make_response(*args: t.Any) -> Response:
+    """"""Sometimes it is necessary to set additional headers in a view.  Because
+    views do not have to return response objects but can return a value that
+    is converted into a response object by Flask itself, it becomes tricky to
+    add headers to it.  This function can be called instead of using a return
+    and you will get a response object which you can use to attach headers.
+
+    If view looked like this and you want to add a new header::
+
+        def index():
+            return render_template('index.html', foo=42)
+
+    You can now do something like this::
+
+        def index():
+            response = make_response(render_template('index.html', foo=42))
+            response.headers['X-Parachutes'] = 'parachutes are cool'
+            return response
+
+    This function accepts the very same arguments you can return from a
+    view function.  This for example creates a response with a 404 error
+    code::
+
+        response = make_response(render_template('not_found.html'), 404)
+
+    The other use case of this function is to force the return value of a
+    view function into a response which is helpful with view
+    decorators::
+
+        response = make_response(view_function())
+        response.headers['X-Parachutes'] = 'parachutes are cool'
+
+    Internally this function does the following things:
+
+    -   if no arguments are passed, it creates a new response argument
+    -   if one argument is passed, :meth:`flask.Flask.make_response`
+        is invoked with it.
+    -   if more than one argument is passed, the arguments are passed
+        to the :meth:`flask.Flask.make_response` function as tuple.
+
+    .. versionadded:: 0.6
+    """"""
+    if not args:
+        return current_app.response_class()
+    if len(args) == 1:
+        args = args[0]
+    return current_app.make_response(args)","Sometimes it is necessary to set additional headers in a view.  Because
+views do not have to return response objects but can return a value that
+is converted into a response object by Flask itself, it becomes tricky to
+add headers to it.  This function can be called instead of using a return
+and you will get a response object which you can use to attach headers.
+
+If view looked like this and you want to add a new header::
+
+    def index():
+        return render_template('index.html', foo=42)
+
+You can now do something like this::
+
+    def index():
+        response = make_response(render_template('index.html', foo=42))
+        response.headers['X-Parachutes'] = 'parachutes are cool'
+        return response
+
+This function accepts the very same arguments you can return from a
+view function.  This for example creates a response with a 404 error
+code::
+
+    response = make_response(render_template('not_found.html'), 404)
+
+The other use case of this function is to force the return value of a
+view function into a response which is helpful with view
+decorators::
+
+    response = make_response(view_function())
+    response.headers['X-Parachutes'] = 'parachutes are cool'
+
+Internally this function does the following things:
+
+-   if no arguments are passed, it creates a new response argument
+-   if one argument is passed, :meth:`flask.Flask.make_response`
+    is invoked with it.
+-   if more than one argument is passed, the arguments are passed
+    to the :meth:`flask.Flask.make_response` function as tuple.
+
+.. versionadded:: 0.6",1,219,0.0,0,aucun
+DOC-01018,flask,3.0.3,BSD-3-Clause,flask/json/provider.py,JSONProvider.dumps,methode,1,,41,47,7,1.0,str,"def dumps(self, obj: t.Any, **kwargs: t.Any) -> str","def dumps(self, obj: t.Any) -> str","def dumps(self, obj: t.Any) -> str:
+    """"""Serialize data as JSON.
+
+        :param obj: The data to serialize.
+        :param kwargs: May be passed to the underlying JSON library.
+        """"""
+    raise NotImplementedError","Serialize data as JSON.
+
+:param obj: The data to serialize.
+:param kwargs: May be passed to the underlying JSON library.",1,20,1.0,1,parametre_supprime
+DOC-01020,flask,3.0.3,BSD-3-Clause,flask/json/provider.py,JSONProvider.loads,methode,1,,59,65,7,2.0,t.Any,"def loads(self, s: str | bytes, **kwargs: t.Any) -> t.Any","def loads(self, s: str | bytes, **kwargs: t.Any) -> t.Any","def loads(self, s: str | bytes, **kwargs: t.Any) -> t.Any:
+        """"""Deserialize data as JSON.
+
+        :param s: Text or UTF-8 bytes.
+        :param kwargs: May be passed to the underlying JSON library.
+        """"""
+        raise NotImplementedError","Deserialize data as JSON.
+
+:param s: Text or UTF-8 bytes.
+:param kwargs: May be passed to the underlying JSON library.",1,20,1.0,0,aucun
+DOC-01035,flask,3.0.3,BSD-3-Clause,flask/json/tag.py,JSONTag.to_json,methode,1,,77,80,4,2.0,t.Any,"def to_json(self, value: t.Any) -> t.Any","def to_json(self, value: t.Any, *, timeout_s: float=30.0) -> t.Any","def to_json(self, value: t.Any, *, timeout_s: float=30.0) -> t.Any:
+    """"""Convert the Python object to an object that is a valid JSON type.
+        The tag will be added later.""""""
+    raise NotImplementedError","Convert the Python object to an object that is a valid JSON type.
+The tag will be added later.",1,19,0.0,1,parametre_ajoute
+DOC-01045,flask,3.0.3,BSD-3-Clause,flask/json/tag.py,TagTuple,classe,1,,133,144,12,,,class TagTuple(JSONTag),class TagTuple(JSONTag),"class TagTuple(JSONTag):
+    __slots__ = ()
+    key = "" t""
+
+    def check(self, value: t.Any) -> bool:
+        return isinstance(value, tuple)
+
+    def to_json(self, value: t.Any) -> t.Any:
+        return [self.serializer.tag(item) for item in value]
+
+    def to_python(self, value: t.Any) -> t.Any:
+        return tuple(value)",,0,0,,0,aucun
+DOC-01089,flask,3.0.3,BSD-3-Clause,flask/sansio/app.py,App.make_config,methode,1,,482,496,15,1.0,Config,"def make_config(self, instance_relative: bool=False) -> Config","def make_config(self, instance_relative: bool=False) -> Config","def make_config(self, instance_relative: bool = False) -> Config:
+        """"""Used to create the config attribute by the Flask constructor.
+        The `instance_relative` parameter is passed in from the constructor
+        of Flask (there named `instance_relative_config`) and indicates if
+        the config should be relative to the instance path or the root path
+        of the application.
+
+        .. versionadded:: 0.8
+        """"""
+        root_path = self.root_path
+        if instance_relative:
+            root_path = self.instance_path
+        defaults = dict(self.default_config)
+        defaults[""DEBUG""] = get_debug_flag()
+        return self.config_class(root_path, defaults)","Used to create the config attribute by the Flask constructor.
+The `instance_relative` parameter is passed in from the constructor
+of Flask (there named `instance_relative_config`) and indicates if
+the config should be relative to the instance path or the root path
+of the application.
+
+.. versionadded:: 0.8",1,46,1.0,0,aucun
+DOC-01109,flask,3.0.3,BSD-3-Clause,flask/sansio/app.py,App.trap_http_exception,methode,1,,848,881,34,2.0,bool,"def trap_http_exception(self, e: Exception) -> bool","def trap_http_exception(self, e: Exception, *, timeout_s: float=30.0) -> bool","def trap_http_exception(self, e: Exception, *, timeout_s: float=30.0) -> bool:
+    """"""Checks if an HTTP exception should be trapped or not.  By default
+        this will return ``False`` for all exceptions except for a bad request
+        key error if ``TRAP_BAD_REQUEST_ERRORS`` is set to ``True``.  It
+        also returns ``True`` if ``TRAP_HTTP_EXCEPTIONS`` is set to ``True``.
+
+        This is called for all HTTP exceptions raised by a view function.
+        If it returns ``True`` for any exception the error handler for this
+        exception is not called and it shows up as regular exception in the
+        traceback.  This is helpful for debugging implicitly raised HTTP
+        exceptions.
+
+        .. versionchanged:: 1.0
+            Bad request errors are not trapped by default in debug mode.
+
+        .. versionadded:: 0.8
+        """"""
+    if self.config['TRAP_HTTP_EXCEPTIONS']:
+        return True
+    trap_bad_request = self.config['TRAP_BAD_REQUEST_ERRORS']
+    if trap_bad_request is None and self.debug and isinstance(e, BadRequestKeyError):
+        return True
+    if trap_bad_request:
+        return isinstance(e, BadRequest)
+    return False","Checks if an HTTP exception should be trapped or not.  By default
+this will return ``False`` for all exceptions except for a bad request
+key error if ``TRAP_BAD_REQUEST_ERRORS`` is set to ``True``.  It
+also returns ``True`` if ``TRAP_HTTP_EXCEPTIONS`` is set to ``True``.
+
+This is called for all HTTP exceptions raised by a view function.
+If it returns ``True`` for any exception the error handler for this
+exception is not called and it shows up as regular exception in the
+traceback.  This is helpful for debugging implicitly raised HTTP
+exceptions.
+
+.. versionchanged:: 1.0
+    Bad request errors are not trapped by default in debug mode.
+
+.. versionadded:: 0.8",1,106,0.0,1,parametre_ajoute
+DOC-01139,flask,3.0.3,BSD-3-Clause,flask/sansio/blueprints.py,Blueprint.app_errorhandler,methode,1,setupmethod,596,610,15,1.0,"t.Callable[[T_error_handler], T_error_handler]","def app_errorhandler(self, code: type[Exception] | int) -> t.Callable[[T_error_handler], T_error_handler]","def app_errorhandler(self, code: type[Exception] | int) -> t.Callable[[T_error_handler], T_error_handler]","def app_errorhandler(
+        self, code: type[Exception] | int
+    ) -> t.Callable[[T_error_handler], T_error_handler]:
+        """"""Like :meth:`errorhandler`, but for every request, not only those handled by
+        the blueprint. Equivalent to :meth:`.Flask.errorhandler`.
+        """"""
+
+        def decorator(f: T_error_handler) -> T_error_handler:
+            def from_blueprint(state: BlueprintSetupState) -> None:
+                state.app.errorhandler(code)(f)
+
+            self.record_once(from_blueprint)
+            return f
+
+        return decorator","Like :meth:`errorhandler`, but for every request, not only those handled by
+the blueprint. Equivalent to :meth:`.Flask.errorhandler`.",1,16,0.0,0,aucun
+DOC-01221,flask,3.0.3,BSD-3-Clause,flask/templating.py,render_template_string,fonction,1,,153,162,10,2.0,str,"def render_template_string(source: str, **context: t.Any) -> str","def render_template_string(source: str, **context_v2: t.Any) -> str","def render_template_string(source: str, **context_v2: t.Any) -> str:
+    """"""Render a template from the given source string with the given
+    context.
+
+    :param source: The source code of the template to render.
+    :param context: The variables to make available in the template.
+    """"""
+    app = current_app._get_current_object()
+    template = app.jinja_env.from_string(source)
+    return _render(app, template, context)","Render a template from the given source string with the given
+context.
+
+:param source: The source code of the template to render.
+:param context: The variables to make available in the template.",1,32,0.5,1,parametre_renomme
+DOC-01252,flask,3.0.3,BSD-3-Clause,flask/wrappers.py,Request._load_form_data,methode,0,,114,127,14,0.0,,def _load_form_data(self) -> None,def _load_form_data(self) -> None,"def _load_form_data(self) -> None:
+        super()._load_form_data()
+
+        # In debug mode we're replacing the files multidict with an ad-hoc
+        # subclass that raises a different error for key errors.
+        if (
+            current_app
+            and current_app.debug
+            and self.mimetype != ""multipart/form-data""
+            and not self.files
+        ):
+            from .debughelpers import attach_enctype_error_multidict
+
+            attach_enctype_error_multidict(self)",,0,0,,0,aucun
+DOC-01290,httpx,0.27.2,BSD-3-Clause,httpx/_client.py,UseClientDefault,classe,1,,68,85,18,,,class UseClientDefault,class UseClientDefault,"class UseClientDefault:
+    """"""
+    For some parameters such as `auth=...` and `timeout=...` we need to be able
+    to indicate the default ""unset"" state, in a way that is distinctly different
+    to using `None`.
+
+    The default ""unset"" state indicates that whatever default is set on the
+    client should be used. This is different to setting `None`, which
+    explicitly disables the parameter, possibly overriding a client default.
+
+    For example we use `timeout=USE_CLIENT_DEFAULT` in the `request()` signature.
+    Omitting the `timeout` parameter will send a request using whatever default
+    timeout has been configured on the client. Including `timeout=None` will
+    ensure no timeout is used.
+
+    Note that user code shouldn't need to use the `USE_CLIENT_DEFAULT` constant,
+    but it is used internally when a parameter is not included.
+    """"""","For some parameters such as `auth=...` and `timeout=...` we need to be able
+to indicate the default ""unset"" state, in a way that is distinctly different
+to using `None`.
+
+The default ""unset"" state indicates that whatever default is set on the
+client should be used. This is different to setting `None`, which
+explicitly disables the parameter, possibly overriding a client default.
+
+For example we use `timeout=USE_CLIENT_DEFAULT` in the `request()` signature.
+Omitting the `timeout` parameter will send a request using whatever default
+timeout has been configured on the client. Including `timeout=None` will
+ensure no timeout is used.
+
+Note that user code shouldn't need to use the `USE_CLIENT_DEFAULT` constant,
+but it is used internally when a parameter is not included.",1,118,,0,aucun
+DOC-01292,httpx,0.27.2,BSD-3-Clause,httpx/_client.py,BoundSyncStream,classe,1,,113,133,21,,,class BoundSyncStream(SyncByteStream),class BoundSyncStream(SyncByteStream),"class BoundSyncStream(SyncByteStream):
+    """"""
+    A byte stream that is bound to a given response instance, and that
+    ensures the `response.elapsed` is set once the response is closed.
+    """"""
+
+    def __init__(
+        self, stream: SyncByteStream, response: Response, timer: Timer
+    ) -> None:
+        self._stream = stream
+        self._response = response
+        self._timer = timer
+
+    def __iter__(self) -> typing.Iterator[bytes]:
+        for chunk in self._stream:
+            yield chunk
+
+    def close(self) -> None:
+        seconds = self._timer.sync_elapsed()
+        self._response.elapsed = datetime.timedelta(seconds=seconds)
+        self._stream.close()","A byte stream that is bound to a given response instance, and that
+ensures the `response.elapsed` is set once the response is closed.",1,23,,0,aucun
+DOC-01325,httpx,0.27.2,BSD-3-Clause,httpx/_client.py,BaseClient._merge_queryparams,methode,0,,413,423,11,2.0,QueryParamTypes | None,"def _merge_queryparams(self, params: QueryParamTypes | None=None) -> QueryParamTypes | None","def _merge_queryparams(self, params: QueryParamTypes | None=None, *, timeout_s: float=30.0) -> QueryParamTypes | None","def _merge_queryparams(self, params: QueryParamTypes | None=None, *, timeout_s: float=30.0) -> QueryParamTypes | None:
+    """"""
+        Merge a queryparams argument together with any queryparams on the client,
+        to create the queryparams used for the outgoing request.
+        """"""
+    if params or self.params:
+        merged_queryparams = QueryParams(self.params)
+        return merged_queryparams.merge(params)
+    return params","Merge a queryparams argument together with any queryparams on the client,
+to create the queryparams used for the outgoing request.",1,20,0.0,1,parametre_ajoute
+DOC-01340,httpx,0.27.2,BSD-3-Clause,httpx/_client.py,Client._transport_for_url,methode,0,,772,781,10,2.0,BaseTransport,"def _transport_for_url(self, url: URL) -> BaseTransport","def _transport_for_url(self, url: URL, *, timeout_s: float=30.0) -> BaseTransport","def _transport_for_url(self, url: URL, *, timeout_s: float=30.0) -> BaseTransport:
+    """"""
+        Returns the transport instance that should be used for a given URL.
+        This will either be the standard connection pool, or a proxy.
+        """"""
+    for pattern, transport in self._mounts.items():
+        if pattern.matches(url):
+            return self._transport if transport is None else transport
+    return self._transport","Returns the transport instance that should be used for a given URL.
+This will either be the standard connection pool, or a proxy.",1,23,0.0,1,parametre_ajoute
+DOC-01358,httpx,0.27.2,BSD-3-Clause,httpx/_client.py,AsyncClient,classe,1,,1320,2065,746,,,class AsyncClient(BaseClient),class AsyncClient(BaseClient),"class AsyncClient(BaseClient):
+    """"""
+    An asynchronous HTTP client, with connection pooling, HTTP/2, redirects,
+    cookie persistence, etc.
+
+    It can be shared between tasks.
+
+    Usage:
+
+    ```python
+    >>> async with httpx.AsyncClient() as client:
+    >>>     response = await client.get('https://example.org')
+    ```
+
+    **Parameters:**
+
+    * **auth** - *(optional)* An authentication class to use when sending
+    requests.
+    * **params** - *(optional)* Query parameters to include in request URLs, as
+    a string, dictionary, or sequence of two-tuples.
+    * **headers** - *(optional)* Dictionary of HTTP headers to include when
+    sending requests.
+    * **cookies** - *(optional)* Dictionary of Cookie items to include when
+    sending requests.
+    * **verify** - *(optional)* SSL certificates (a.k.a CA bundle) used to
+    verify the identity of requested hosts. Either `True` (default CA bundle),
+    a path to an SSL certificate file, an `ssl.SSLContext`, or `False`
+    (which will disable verification).
+    * **cert** - *(optional)* An SSL certificate used by the requested host
+    to authenticate the client. Either a path to an SSL certificate file, or
+    two-tuple of (certificate file, key file), or a three-tuple of (certificate
+    file, key file, password).
+    * **http2** - *(optional)* A boolean indicating if HTTP/2 support should be
+    enabled. Defaults to `False`.
+    * **proxy** - *(optional)* A proxy URL where all the traffic should be routed.
+    * **proxies** - *(optional)* A dictionary mapping HTTP protocols to proxy
+    URLs.
+    * **timeout** - *(optional)* The timeout configuration to use when sending
+    requests.
+    * **limits** - *(optional)* The limits configuration to use.
+    * **max_redirects** - *(optional)* The maximum number of redirect responses
+    that should be followed.
+    * **base_url** - *(optional)* A URL to use as the base when building
+    request URLs.
+    * **transport** - *(optional)* A transport class to use for sending requests
+    over the network.
+    * **app** - *(optional)* An ASGI application to send requests to,
+    rather than sending actual network requests.
+    * **trust_env** - *(optional)* Enables or disables usage of environment
+    variables for configuration.
+    * **default_encoding** - *(optional)* The default encoding to use for decoding
+    response text, if no charset information is included in a response Content-Type
+    header. Set to a callable for automatic character set detection. Default: ""utf-8"".
+    """"""
+
+    def __init__(
+        self,
+        *,
+        auth: AuthTypes | None = None,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        verify: VerifyTypes = True,
+        cert: CertTypes | None = None,
+        http1: bool = True,
+        http2: bool = False,
+        proxy: ProxyTypes | None = None,
+        proxies: ProxiesTypes | None = None,
+        mounts: None | (typing.Mapping[str, AsyncBaseTransport | None]) = None,
+        timeout: TimeoutTypes = DEFAULT_TIMEOUT_CONFIG,
+        follow_redirects: bool = False,
+        limits: Limits = DEFAULT_LIMITS,
+        max_redirects: int = DEFAULT_MAX_REDIRECTS,
+        event_hooks: None | (typing.Mapping[str, list[EventHook]]) = None,
+        base_url: URL | str = """",
+        transport: AsyncBaseTransport | None = None,
+        app: typing.Callable[..., typing.Any] | None = None,
+        trust_env: bool = True,
+        default_encoding: str | typing.Callable[[bytes], str] = ""utf-8"",
+    ) -> None:
+        super().__init__(
+            auth=auth,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            timeout=timeout,
+            follow_redirects=follow_redirects,
+            max_redirects=max_redirects,
+            event_hooks=event_hooks,
+            base_url=base_url,
+            trust_env=trust_env,
+            default_encoding=default_encoding,
+        )
+
+        if http2:
+            try:
+                import h2  # noqa
+            except ImportError:  # pragma: no cover
+                raise ImportError(
+                    ""Using http2=True, but the 'h2' package is not installed. ""
+                    ""Make sure to install httpx using `pip install httpx[http2]`.""
+                ) from None
+
+        if proxies:
+            message = (
+                ""The 'proxies' argument is now deprecated.""
+                "" Use 'proxy' or 'mounts' instead.""
+            )
+            warnings.warn(message, DeprecationWarning)
+            if proxy:
+                raise RuntimeError(""Use either `proxy` or 'proxies', not both."")
+
+        if app:
+            message = (
+                ""The 'app' shortcut is now deprecated.""
+                "" Use the explicit style 'transport=ASGITransport(app=...)' instead.""
+            )
+            warnings.warn(message, DeprecationWarning)
+
+        allow_env_proxies = trust_env and app is None and transport is None
+        proxy_map = self._get_proxy_map(proxies or proxy, allow_env_proxies)
+
+        self._transport = self._init_transport(
+            verify=verify,
+            cert=cert,
+            http1=http1,
+            http2=http2,
+            limits=limits,
+            transport=transport,
+            app=app,
+            trust_env=trust_env,
+        )
+
+        self._mounts: dict[URLPattern, AsyncBaseTransport | None] = {
+            URLPattern(key): None
+            if proxy is None
+            else self._init_proxy_transport(
+                proxy,
+                verify=verify,
+                cert=cert,
+                http1=http1,
+                http2=http2,
+                limits=limits,
+                trust_env=trust_env,
+            )
+            for key, proxy in proxy_map.items()
+        }
+        if mounts is not None:
+            self._mounts.update(
+                {URLPattern(key): transport for key, transport in mounts.items()}
+            )
+        self._mounts = dict(sorted(self._mounts.items()))
+
+    def _init_transport(
+        self,
+        verify: VerifyTypes = True,
+        cert: CertTypes | None = None,
+        http1: bool = True,
+        http2: bool = False,
+        limits: Limits = DEFAULT_LIMITS,
+        transport: AsyncBaseTransport | None = None,
+        app: typing.Callable[..., typing.Any] | None = None,
+        trust_env: bool = True,
+    ) -> AsyncBaseTransport:
+        if transport is not None:
+            return transport
+
+        if app is not None:
+            return ASGITransport(app=app)
+
+        return AsyncHTTPTransport(
+            verify=verify,
+            cert=cert,
+            http1=http1,
+            http2=http2,
+            limits=limits,
+            trust_env=trust_env,
+        )
+
+    def _init_proxy_transport(
+        self,
+        proxy: Proxy,
+        verify: VerifyTypes = True,
+        cert: CertTypes | None = None,
+        http1: bool = True,
+        http2: bool = False,
+        limits: Limits = DEFAULT_LIMITS,
+        trust_env: bool = True,
+    ) -> AsyncBaseTransport:
+        return AsyncHTTPTransport(
+            verify=verify,
+            cert=cert,
+            http1=http1,
+            http2=http2,
+            limits=limits,
+            trust_env=trust_env,
+            proxy=proxy,
+        )
+
+    def _transport_for_url(self, url: URL) -> AsyncBaseTransport:
+        """"""
+        Returns the transport instance that should be used for a given URL.
+        This will either be the standard connection pool, or a proxy.
+        """"""
+        for pattern, transport in self._mounts.items():
+            if pattern.matches(url):
+                return self._transport if transport is None else transport
+
+        return self._transport
+
+    async def request(
+        self,
+        method: str,
+        url: URL | str,
+        *,
+        content: RequestContent | None = None,
+        data: RequestData | None = None,
+        files: RequestFiles | None = None,
+        json: typing.Any | None = None,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> Response:
+        """"""
+        Build and send a request.
+
+        Equivalent to:
+
+        ```python
+        request = client.build_request(...)
+        response = await client.send(request, ...)
+        ```
+
+        See `AsyncClient.build_request()`, `AsyncClient.send()`
+        and [Merging of configuration][0] for how the various parameters
+        are merged with client-level configuration.
+
+        [0]: /advanced/clients/#merging-of-configuration
+        """"""
+
+        if cookies is not None:  # pragma: no cover
+            message = (
+                ""Setting per-request cookies=<...> is being deprecated, because ""
+                ""the expected behaviour on cookie persistence is ambiguous. Set ""
+                ""cookies directly on the client instance instead.""
+            )
+            warnings.warn(message, DeprecationWarning)
+
+        request = self.build_request(
+            method=method,
+            url=url,
+            content=content,
+            data=data,
+            files=files,
+            json=json,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            timeout=timeout,
+            extensions=extensions,
+        )
+        return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+
+    @asynccontextmanager
+    async def stream(
+        self,
+        method: str,
+        url: URL | str,
+        *,
+        content: RequestContent | None = None,
+        data: RequestData | None = None,
+        files: RequestFiles | None = None,
+        json: typing.Any | None = None,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> typing.AsyncIterator[Response]:
+        """"""
+        Alternative to `httpx.request()` that streams the response body
+        instead of loading it into memory at once.
+
+        **Parameters**: See `httpx.request`.
+
+        See also: [Streaming Responses][0]
+
+        [0]: /quickstart#streaming-responses
+        """"""
+        request = self.build_request(
+            method=method,
+            url=url,
+            content=content,
+            data=data,
+            files=files,
+            json=json,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            timeout=timeout,
+            extensions=extensions,
+        )
+        response = await self.send(
+            request=request,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            stream=True,
+        )
+        try:
+            yield response
+        finally:
+            await response.aclose()
+
+    async def send(
+        self,
+        request: Request,
+        *,
+        stream: bool = False,
+        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+    ) -> Response:
+        """"""
+        Send a request.
+
+        The request is sent as-is, unmodified.
+
+        Typically you'll want to build one with `AsyncClient.build_request()`
+        so that any client-level configuration is merged into the request,
+        but passing an explicit `httpx.Request()` is supported as well.
+
+        See also: [Request instances][0]
+
+        [0]: /advanced/clients/#request-instances
+        """"""
+        if self._state == ClientState.CLOSED:
+            raise RuntimeError(""Cannot send a request, as the client has been closed."")
+
+        self._state = ClientState.OPENED
+        follow_redirects = (
+            self.follow_redirects
+            if isinstance(follow_redirects, UseClientDefault)
+            else follow_redirects
+        )
+
+        self._set_timeout(request)
+
+        auth = self._build_request_auth(request, auth)
+
+        response = await self._send_handling_auth(
+            request,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            history=[],
+        )
+        try:
+            if not stream:
+                await response.aread()
+
+            return response
+
+        except BaseException as exc:
+            await response.aclose()
+            raise exc
+
+    async def _send_handling_auth(
+        self,
+        request: Request,
+        auth: Auth,
+        follow_redirects: bool,
+        history: list[Response],
+    ) -> Response:
+        auth_flow = auth.async_auth_flow(request)
+        try:
+            request = await auth_flow.__anext__()
+
+            while True:
+                response = await self._send_handling_redirects(
+                    request,
+                    follow_redirects=follow_redirects,
+                    history=history,
+                )
+                try:
+                    try:
+                        next_request = await auth_flow.asend(response)
+                    except StopAsyncIteration:
+                        return response
+
+                    response.history = list(history)
+                    await response.aread()
+                    request = next_request
+                    history.append(response)
+
+                except BaseException as exc:
+                    await response.aclose()
+                    raise exc
+        finally:
+            await auth_flow.aclose()
+
+    async def _send_handling_redirects(
+        self,
+        request: Request,
+        follow_redirects: bool,
+        history: list[Response],
+    ) -> Response:
+        while True:
+            if len(history) > self.max_redirects:
+                raise TooManyRedirects(
+                    ""Exceeded maximum allowed redirects."", request=request
+                )
+
+            for hook in self._event_hooks[""request""]:
+                await hook(request)
+
+            response = await self._send_single_request(request)
+            try:
+                for hook in self._event_hooks[""response""]:
+                    await hook(response)
+
+                response.history = list(history)
+
+                if not response.has_redirect_location:
+                    return response
+
+                request = self._build_redirect_request(request, response)
+                history = history + [response]
+
+                if follow_redirects:
+                    await response.aread()
+                else:
+                    response.next_request = request
+                    return response
+
+            except BaseException as exc:
+                await response.aclose()
+                raise exc
+
+    async def _send_single_request(self, request: Request) -> Response:
+        """"""
+        Sends a single request, without handling any redirections.
+        """"""
+        transport = self._transport_for_url(request.url)
+        timer = Timer()
+        await timer.async_start()
+
+        if not isinstance(request.stream, AsyncByteStream):
+            raise RuntimeError(
+                ""Attempted to send an sync request with an AsyncClient instance.""
+            )
+
+        with request_context(request=request):
+            response = await transport.handle_async_request(request)
+
+        assert isinstance(response.stream, AsyncByteStream)
+        response.request = request
+        response.stream = BoundAsyncStream(
+            response.stream, response=response, timer=timer
+        )
+        self.cookies.extract_cookies(response)
+        response.default_encoding = self._default_encoding
+
+        logger.info(
+            'HTTP Request: %s %s ""%s %d %s""',
+            request.method,
+            request.url,
+            response.http_version,
+            response.status_code,
+            response.reason_phrase,
+        )
+
+        return response
+
+    async def get(
+        self,
+        url: URL | str,
+        *,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        auth: AuthTypes | UseClientDefault | None = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> Response:
+        """"""
+        Send a `GET` request.
+
+        **Parameters**: See `httpx.request`.
+        """"""
+        return await self.request(
+            ""GET"",
+            url,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            timeout=timeout,
+            extensions=extensions,
+        )
+
+    async def options(
+        self,
+        url: URL | str,
+        *,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> Response:
+        """"""
+        Send an `OPTIONS` request.
+
+        **Parameters**: See `httpx.request`.
+        """"""
+        return await self.request(
+            ""OPTIONS"",
+            url,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            timeout=timeout,
+            extensions=extensions,
+        )
+
+    async def head(
+        self,
+        url: URL | str,
+        *,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> Response:
+        """"""
+        Send a `HEAD` request.
+
+        **Parameters**: See `httpx.request`.
+        """"""
+        return await self.request(
+            ""HEAD"",
+            url,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            timeout=timeout,
+            extensions=extensions,
+        )
+
+    async def post(
+        self,
+        url: URL | str,
+        *,
+        content: RequestContent | None = None,
+        data: RequestData | None = None,
+        files: RequestFiles | None = None,
+        json: typing.Any | None = None,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> Response:
+        """"""
+        Send a `POST` request.
+
+        **Parameters**: See `httpx.request`.
+        """"""
+        return await self.request(
+            ""POST"",
+            url,
+            content=content,
+            data=data,
+            files=files,
+            json=json,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            timeout=timeout,
+            extensions=extensions,
+        )
+
+    async def put(
+        self,
+        url: URL | str,
+        *,
+        content: RequestContent | None = None,
+        data: RequestData | None = None,
+        files: RequestFiles | None = None,
+        json: typing.Any | None = None,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> Response:
+        """"""
+        Send a `PUT` request.
+
+        **Parameters**: See `httpx.request`.
+        """"""
+        return await self.request(
+            ""PUT"",
+            url,
+            content=content,
+            data=data,
+            files=files,
+            json=json,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            timeout=timeout,
+            extensions=extensions,
+        )
+
+    async def patch(
+        self,
+        url: URL | str,
+        *,
+        content: RequestContent | None = None,
+        data: RequestData | None = None,
+        files: RequestFiles | None = None,
+        json: typing.Any | None = None,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> Response:
+        """"""
+        Send a `PATCH` request.
+
+        **Parameters**: See `httpx.request`.
+        """"""
+        return await self.request(
+            ""PATCH"",
+            url,
+            content=content,
+            data=data,
+            files=files,
+            json=json,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            timeout=timeout,
+            extensions=extensions,
+        )
+
+    async def delete(
+        self,
+        url: URL | str,
+        *,
+        params: QueryParamTypes | None = None,
+        headers: HeaderTypes | None = None,
+        cookies: CookieTypes | None = None,
+        auth: AuthTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        follow_redirects: bool | UseClientDefault = USE_CLIENT_DEFAULT,
+        timeout: TimeoutTypes | UseClientDefault = USE_CLIENT_DEFAULT,
+        extensions: RequestExtensions | None = None,
+    ) -> Response:
+        """"""
+        Send a `DELETE` request.
+
+        **Parameters**: See `httpx.request`.
+        """"""
+        return await self.request(
+            ""DELETE"",
+            url,
+            params=params,
+            headers=headers,
+            cookies=cookies,
+            auth=auth,
+            follow_redirects=follow_redirects,
+            timeout=timeout,
+            extensions=extensions,
+        )
+
+    async def aclose(self) -> None:
+        """"""
+        Close transport and proxies.
+        """"""
+        if self._state != ClientState.CLOSED:
+            self._state = ClientState.CLOSED
+
+            await self._transport.aclose()
+            for proxy in self._mounts.values():
+                if proxy is not None:
+                    await proxy.aclose()
+
+    async def __aenter__(self: U) -> U:
+        if self._state != ClientState.UNOPENED:
+            msg = {
+                ClientState.OPENED: ""Cannot open a client instance more than once."",
+                ClientState.CLOSED: (
+                    ""Cannot reopen a client instance, once it has been closed.""
+                ),
+            }[self._state]
+            raise RuntimeError(msg)
+
+        self._state = ClientState.OPENED
+
+        await self._transport.__aenter__()
+        for proxy in self._mounts.values():
+            if proxy is not None:
+                await proxy.__aenter__()
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None = None,
+        exc_value: BaseException | None = None,
+        traceback: TracebackType | None = None,
+    ) -> None:
+        self._state = ClientState.CLOSED
+
+        await self._transport.__aexit__(exc_type, exc_value, traceback)
+        for proxy in self._mounts.values():
+            if proxy is not None:
+                await proxy.__aexit__(exc_type, exc_value, traceback)","An asynchronous HTTP client, with connection pooling, HTTP/2, redirects,
+cookie persistence, etc.
+
+It can be shared between tasks.
+
+Usage:
+
+```python
+>>> async with httpx.AsyncClient() as client:
+>>>     response = await client.get('https://example.org')
+```
+
+**Parameters:**
+
+* **auth** - *(optional)* An authentication class to use when sending
+requests.
+* **params** - *(optional)* Query parameters to include in request URLs, as
+a string, dictionary, or sequence of two-tuples.
+* **headers** - *(optional)* Dictionary of HTTP headers to include when
+sending requests.
+* **cookies** - *(optional)* Dictionary of Cookie items to include when
+sending requests.
+* **verify** - *(optional)* SSL certificates (a.k.a CA bundle) used to
+verify the identity of requested hosts. Either `True` (default CA bundle),
+a path to an SSL certificate file, an `ssl.SSLContext`, or `False`
+(which will disable verification).
+* **cert** - *(optional)* An SSL certificate used by the requested host
+to authenticate the client. Either a path to an SSL certificate file, or
+two-tuple of (certificate file, key file), or a three-tuple of (certificate
+file, key file, password).
+* **http2** - *(optional)* A boolean indicating if HTTP/2 support should be
+enabled. Defaults to `False`.
+* **proxy** - *(optional)* A proxy URL where all the traffic should be routed.
+* **proxies** - *(optional)* A dictionary mapping HTTP protocols to proxy
+URLs.
+* **timeout** - *(optional)* The timeout configuration to use when sending
+requests.
+* **limits** - *(optional)* The limits configuration to use.
+* **max_redirects** - *(optional)* The maximum number of redirect responses
+that should be followed.
+* **base_url** - *(optional)* A URL to use as the base when building
+request URLs.
+* **transport** - *(optional)* A transport class to use for sending requests
+over the network.
+* **app** - *(optional)* An ASGI application to send requests to,
+rather than sending actual network requests.
+* **trust_env** - *(optional)* Enables or disables usage of environment
+variables for configuration.
+* **default_encoding** - *(optional)* The default encoding to use for decoding
+response text, if no charset information is included in a response Content-Type
+header. Set to a callable for automatic character set detection. Default: ""utf-8"".",1,339,,0,aucun
+DOC-01381,httpx,0.27.2,BSD-3-Clause,httpx/_config.py,SSLConfig,classe,1,,60,193,134,,,class SSLConfig,class SSLConfig,"class SSLConfig:
+    """"""
+    SSL Configuration.
+    """"""
+
+    DEFAULT_CA_BUNDLE_PATH = Path(certifi.where())
+
+    def __init__(
+        self,
+        *,
+        cert: CertTypes | None = None,
+        verify: VerifyTypes = True,
+        trust_env: bool = True,
+        http2: bool = False,
+    ) -> None:
+        self.cert = cert
+        self.verify = verify
+        self.trust_env = trust_env
+        self.http2 = http2
+        self.ssl_context = self.load_ssl_context()
+
+    def load_ssl_context(self) -> ssl.SSLContext:
+        logger.debug(
+            ""load_ssl_context verify=%r cert=%r trust_env=%r http2=%r"",
+            self.verify,
+            self.cert,
+            self.trust_env,
+            self.http2,
+        )
+
+        if self.verify:
+            return self.load_ssl_context_verify()
+        return self.load_ssl_context_no_verify()
+
+    def load_ssl_context_no_verify(self) -> ssl.SSLContext:
+        """"""
+        Return an SSL context for unverified connections.
+        """"""
+        context = self._create_default_ssl_context()
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+        self._load_client_certs(context)
+        return context
+
+    def load_ssl_context_verify(self) -> ssl.SSLContext:
+        """"""
+        Return an SSL context for verified connections.
+        """"""
+        if self.trust_env and self.verify is True:
+            ca_bundle = get_ca_bundle_from_env()
+            if ca_bundle is not None:
+                self.verify = ca_bundle
+
+        if isinstance(self.verify, ssl.SSLContext):
+            # Allow passing in our own SSLContext object that's pre-configured.
+            context = self.verify
+            self._load_client_certs(context)
+            return context
+        elif isinstance(self.verify, bool):
+            ca_bundle_path = self.DEFAULT_CA_BUNDLE_PATH
+        elif Path(self.verify).exists():
+            ca_bundle_path = Path(self.verify)
+        else:
+            raise IOError(
+                ""Could not find a suitable TLS CA certificate bundle, ""
+                ""invalid path: {}"".format(self.verify)
+            )
+
+        context = self._create_default_ssl_context()
+        context.verify_mode = ssl.CERT_REQUIRED
+        context.check_hostname = True
+
+        # Signal to server support for PHA in TLS 1.3. Raises an
+        # AttributeError if only read-only access is implemented.
+        try:
+            context.post_handshake_auth = True
+        except AttributeError:  # pragma: no cover
+            pass
+
+        # Disable using 'commonName' for SSLContext.check_hostname
+        # when the 'subjectAltName' extension isn't available.
+        try:
+            context.hostname_checks_common_name = False
+        except AttributeError:  # pragma: no cover
+            pass
+
+        if ca_bundle_path.is_file():
+            cafile = str(ca_bundle_path)
+            logger.debug(""load_verify_locations cafile=%r"", cafile)
+            context.load_verify_locations(cafile=cafile)
+        elif ca_bundle_path.is_dir():
+            capath = str(ca_bundle_path)
+            logger.debug(""load_verify_locations capath=%r"", capath)
+            context.load_verify_locations(capath=capath)
+
+        self._load_client_certs(context)
+
+        return context
+
+    def _create_default_ssl_context(self) -> ssl.SSLContext:
+        """"""
+        Creates the default SSLContext object that's used for both verified
+        and unverified connections.
+        """"""
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        set_minimum_tls_version_1_2(context)
+        context.options |= ssl.OP_NO_COMPRESSION
+        context.set_ciphers(DEFAULT_CIPHERS)
+
+        if ssl.HAS_ALPN:
+            alpn_idents = [""http/1.1"", ""h2""] if self.http2 else [""http/1.1""]
+            context.set_alpn_protocols(alpn_idents)
+
+        keylogfile = os.environ.get(""SSLKEYLOGFILE"")
+        if keylogfile and self.trust_env:
+            context.keylog_filename = keylogfile
+
+        return context
+
+    def _load_client_certs(self, ssl_context: ssl.SSLContext) -> None:
+        """"""
+        Loads client certificates into our SSLContext object
+        """"""
+        if self.cert is not None:
+            if isinstance(self.cert, str):
+                ssl_context.load_cert_chain(certfile=self.cert)
+            elif isinstance(self.cert, tuple) and len(self.cert) == 2:
+                ssl_context.load_cert_chain(certfile=self.cert[0], keyfile=self.cert[1])
+            elif isinstance(self.cert, tuple) and len(self.cert) == 3:
+                ssl_context.load_cert_chain(
+                    certfile=self.cert[0],
+                    keyfile=self.cert[1],
+                    password=self.cert[2],
+                )",SSL Configuration.,1,2,,0,aucun
+DOC-01388,httpx,0.27.2,BSD-3-Clause,httpx/_config.py,SSLConfig._load_client_certs,methode,0,,179,193,15,2.0,,"def _load_client_certs(self, ssl_context: ssl.SSLContext) -> None","def _load_client_certs(self, ssl_context: ssl.SSLContext, *, timeout_s: float=30.0) -> None","def _load_client_certs(self, ssl_context: ssl.SSLContext, *, timeout_s: float=30.0) -> None:
+    """"""
+        Loads client certificates into our SSLContext object
+        """"""
+    if self.cert is not None:
+        if isinstance(self.cert, str):
+            ssl_context.load_cert_chain(certfile=self.cert)
+        elif isinstance(self.cert, tuple) and len(self.cert) == 2:
+            ssl_context.load_cert_chain(certfile=self.cert[0], keyfile=self.cert[1])
+        elif isinstance(self.cert, tuple) and len(self.cert) == 3:
+            ssl_context.load_cert_chain(certfile=self.cert[0], keyfile=self.cert[1], password=self.cert[2])",Loads client certificates into our SSLContext object,1,7,0.0,1,parametre_ajoute
+DOC-01401,httpx,0.27.2,BSD-3-Clause,httpx/_config.py,Proxy.__repr__,methode,0,,359,367,9,0.0,str,def __repr__(self) -> str,def __repr__(self) -> str,"def __repr__(self) -> str:
+        # The authentication is represented with the password component masked.
+        auth = (self.auth[0], ""********"") if self.auth else None
+
+        # Build a nice concise representation.
+        url_str = f""{str(self.url)!r}""
+        auth_str = f"", auth={auth!r}"" if auth else """"
+        headers_str = f"", headers={dict(self.headers)!r}"" if self.headers else """"
+        return f""Proxy({url_str}{auth_str}{headers_str})""",,0,0,,0,aucun
+DOC-01411,httpx,0.27.2,BSD-3-Clause,httpx/_content.py,AsyncIteratorByteStream.__aiter__,methode,0,,75,89,15,0.0,AsyncIterator[bytes],async def __aiter__(self) -> AsyncIterator[bytes],async def __aiter__(self) -> AsyncIterator[bytes],"async def __aiter__(self) -> AsyncIterator[bytes]:
+        if self._is_stream_consumed and self._is_generator:
+            raise StreamConsumed()
+
+        self._is_stream_consumed = True
+        if hasattr(self._stream, ""aread""):
+            # File-like interfaces should use 'aread' directly.
+            chunk = await self._stream.aread(self.CHUNK_SIZE)
+            while chunk:
+                yield chunk
+                chunk = await self._stream.aread(self.CHUNK_SIZE)
+        else:
+            # Otherwise iterate.
+            async for part in self._stream:
+                yield part",,0,0,,0,aucun
+DOC-01427,httpx,0.27.2,BSD-3-Clause,httpx/_decoders.py,IdentityDecoder,classe,1,,26,35,10,,,class IdentityDecoder(ContentDecoder),class IdentityDecoder(ContentDecoder),"class IdentityDecoder(ContentDecoder):
+    """"""
+    Handle unencoded data.
+    """"""
+
+    def decode(self, data: bytes) -> bytes:
+        return data
+
+    def flush(self) -> bytes:
+        return b""""",Handle unencoded data.,1,3,,0,aucun
+DOC-01432,httpx,0.27.2,BSD-3-Clause,httpx/_decoders.py,DeflateDecoder.decode,methode,1,,49,58,10,1.0,bytes,"def decode(self, data: bytes) -> bytes","def decode(self, data: bytes) -> bytes","def decode(self, data: bytes) -> bytes:
+        was_first_attempt = self.first_attempt
+        self.first_attempt = False
+        try:
+            return self.decompressor.decompress(data)
+        except zlib.error as exc:
+            if was_first_attempt:
+                self.decompressor = zlib.decompressobj(-zlib.MAX_WBITS)
+                return self.decode(data)
+            raise DecodingError(str(exc)) from exc",,0,0,0.0,0,aucun
+DOC-01516,httpx,0.27.2,BSD-3-Clause,httpx/_main.py,format_certificate,fonction,1,,192,207,16,1.0,str,def format_certificate(cert: _PeerCertRetDictType) -> str,def format_certificate(cert: _PeerCertRetDictType) -> str,"def format_certificate(cert: _PeerCertRetDictType) -> str:  # pragma: no cover
+    lines = []
+    for key, value in cert.items():
+        if isinstance(value, (list, tuple)):
+            lines.append(f""*   {key}:"")
+            for item in value:
+                if key in (""subject"", ""issuer""):
+                    for sub_item in item:
+                        lines.append(f""*     {sub_item[0]}: {sub_item[1]!r}"")
+                elif isinstance(item, tuple) and len(item) == 2:
+                    lines.append(f""*     {item[0]}: {item[1]!r}"")
+                else:
+                    lines.append(f""*     {item!r}"")
+        else:
+            lines.append(f""*   {key}: {value!r}"")
+    return ""\n"".join(lines)",,0,0,0.0,0,aucun
+DOC-01558,httpx,0.27.2,BSD-3-Clause,httpx/_models.py,Response.request,methode,1,property,530,538,9,0.0,Request,def request(self) -> Request,def request(self) -> Request,"def request(self) -> Request:
+        """"""
+        Returns the request instance associated to the current response.
+        """"""
+        if self._request is None:
+            raise RuntimeError(
+                ""The request instance has not been set on this response.""
+            )
+        return self._request",Returns the request instance associated to the current response.,1,9,,0,aucun
+DOC-01590,httpx,0.27.2,BSD-3-Clause,httpx/_models.py,Response.iter_text,methode,1,,841,858,18,1.0,typing.Iterator[str],"def iter_text(self, chunk_size: int | None=None) -> typing.Iterator[str]","def iter_text(self, chunk_size: int | None=None) -> typing.Iterator[str]","def iter_text(self, chunk_size: int | None = None) -> typing.Iterator[str]:
+        """"""
+        A str-iterator over the decoded response content
+        that handles both gzip, deflate, etc but also detects the content's
+        string encoding.
+        """"""
+        decoder = TextDecoder(encoding=self.encoding or ""utf-8"")
+        chunker = TextChunker(chunk_size=chunk_size)
+        with request_context(request=self._request):
+            for byte_content in self.iter_bytes():
+                text_content = decoder.decode(byte_content)
+                for chunk in chunker.decode(text_content):
+                    yield chunk
+            text_content = decoder.flush()
+            for chunk in chunker.decode(text_content):
+                yield chunk  # pragma: no cover
+            for chunk in chunker.flush():
+                yield chunk","A str-iterator over the decoded response content
+that handles both gzip, deflate, etc but also detects the content's
+string encoding.",1,20,0.0,0,aucun
+DOC-01595,httpx,0.27.2,BSD-3-Clause,httpx/_models.py,Response.aiter_bytes,methode,1,,916,939,24,1.0,typing.AsyncIterator[bytes],"async def aiter_bytes(self, chunk_size: int | None=None) -> typing.AsyncIterator[bytes]","async def aiter_bytes(self, chunk_size: int | None=None) -> typing.AsyncIterator[bytes]","async def aiter_bytes(
+        self, chunk_size: int | None = None
+    ) -> typing.AsyncIterator[bytes]:
+        """"""
+        A byte-iterator over the decoded response content.
+        This allows us to handle gzip, deflate, brotli, and zstd encoded responses.
+        """"""
+        if hasattr(self, ""_content""):
+            chunk_size = len(self._content) if chunk_size is None else chunk_size
+            for i in range(0, len(self._content), max(chunk_size, 1)):
+                yield self._content[i : i + chunk_size]
+        else:
+            decoder = self._get_content_decoder()
+            chunker = ByteChunker(chunk_size=chunk_size)
+            with request_context(request=self._request):
+                async for raw_bytes in self.aiter_raw():
+                    decoded = decoder.decode(raw_bytes)
+                    for chunk in chunker.decode(decoded):
+                        yield chunk
+                decoded = decoder.flush()
+                for chunk in chunker.decode(decoded):
+                    yield chunk  # pragma: no cover
+                for chunk in chunker.flush():
+                    yield chunk","A byte-iterator over the decoded response content.
+This allows us to handle gzip, deflate, brotli, and zstd encoded responses.",1,19,0.0,0,aucun
+DOC-01597,httpx,0.27.2,BSD-3-Clause,httpx/_models.py,Response.aiter_text,methode,1,,941,960,20,1.0,typing.AsyncIterator[str],"async def aiter_text(self, chunk_size: int | None=None) -> typing.AsyncIterator[str]","async def aiter_text(self, chunk_size: int | None=None) -> typing.AsyncIterator[str]","async def aiter_text(
+        self, chunk_size: int | None = None
+    ) -> typing.AsyncIterator[str]:
+        """"""
+        A str-iterator over the decoded response content
+        that handles both gzip, deflate, etc but also detects the content's
+        string encoding.
+        """"""
+        decoder = TextDecoder(encoding=self.encoding or ""utf-8"")
+        chunker = TextChunker(chunk_size=chunk_size)
+        with request_context(request=self._request):
+            async for byte_content in self.aiter_bytes():
+                text_content = decoder.decode(byte_content)
+                for chunk in chunker.decode(text_content):
+                    yield chunk
+            text_content = decoder.flush()
+            for chunk in chunker.decode(text_content):
+                yield chunk  # pragma: no cover
+            for chunk in chunker.flush():
+                yield chunk","A str-iterator over the decoded response content
+that handles both gzip, deflate, etc but also detects the content's
+string encoding.",1,20,0.0,0,aucun
+DOC-01607,httpx,0.27.2,BSD-3-Clause,httpx/_models.py,Cookies.delete,methode,1,,1102,1124,23,3.0,,"def delete(self, name: str, domain: str | None=None, path: str | None=None) -> None","def delete(self, name: str, domain: str | None=None, path: str | None=None) -> None","def delete(
+        self,
+        name: str,
+        domain: str | None = None,
+        path: str | None = None,
+    ) -> None:
+        """"""
+        Delete a cookie by name. May optionally include domain and path
+        in order to specify exactly which cookie to delete.
+        """"""
+        if domain is not None and path is not None:
+            return self.jar.clear(domain, path, name)
+
+        remove = [
+            cookie
+            for cookie in self.jar
+            if cookie.name == name
+            and (domain is None or cookie.domain == domain)
+            and (path is None or cookie.path == path)
+        ]
+
+        for cookie in remove:
+            self.jar.clear(cookie.domain, cookie.path, cookie.name)","Delete a cookie by name. May optionally include domain and path
+in order to specify exactly which cookie to delete.",1,20,1.0,0,aucun
+DOC-01674,httpx,0.27.2,BSD-3-Clause,httpx/_transports/default.py,ResponseStream.__iter__,methode,0,,114,117,4,0.0,typing.Iterator[bytes],def __iter__(self) -> typing.Iterator[bytes],def __iter__(self) -> typing.Iterator[bytes],"def __iter__(self) -> typing.Iterator[bytes]:
+        with map_httpcore_exceptions():
+            for part in self._httpcore_stream:
+                yield part",,0,0,,0,aucun
+DOC-01681,httpx,0.27.2,BSD-3-Clause,httpx/_transports/default.py,HTTPTransport.close,methode,1,,247,248,2,0.0,,def close(self) -> None,def close(self) -> None,"def close(self) -> None:
+        self._pool.close()",,0,0,,0,aucun
+DOC-01718,httpx,0.27.2,BSD-3-Clause,httpx/_urlparse.py,validate_path,fonction,1,,377,399,23,3.0,,"def validate_path(path: str, has_scheme: bool, has_authority: bool) -> None","def validate_path(path: str, has_scheme: bool, has_authority: bool) -> None","def validate_path(path: str, has_scheme: bool, has_authority: bool) -> None:
+    """"""
+    Path validation rules that depend on if the URL contains
+    a scheme or authority component.
+
+    See https://datatracker.ietf.org/doc/html/rfc3986.html#section-3.3
+    """"""
+    if has_authority:
+        # If a URI contains an authority component, then the path component
+        # must either be empty or begin with a slash (""/"") character.""
+        if path and not path.startswith(""/""):
+            raise InvalidURL(""For absolute URLs, path must be empty or begin with '/'"")
+
+    if not has_scheme and not has_authority:
+        # If a URI does not contain an authority component, then the path cannot begin
+        # with two slash characters (""//"").
+        if path.startswith(""//""):
+            raise InvalidURL(""Relative URLs cannot have a path starting with '//'"")
+
+        # In addition, a URI reference (Section 4.1) may be a relative-path reference,
+        # in which case the first path segment cannot contain a colon ("":"") character.
+        if path.startswith("":""):
+            raise InvalidURL(""Relative URLs cannot have a path starting with ':'"")","Path validation rules that depend on if the URL contains
+a scheme or authority component.
+
+See https://datatracker.ietf.org/doc/html/rfc3986.html#section-3.3",1,17,0.0,0,aucun
+DOC-01721,httpx,0.27.2,BSD-3-Clause,httpx/_urlparse.py,percent_encoded,fonction,1,,437,449,13,2.0,str,"def percent_encoded(string: str, safe: str='/') -> str","def percent_encoded(string: str, safe: str='/') -> str","def percent_encoded(string: str, safe: str = ""/"") -> str:
+    """"""
+    Use percent-encoding to quote a string.
+    """"""
+    NON_ESCAPED_CHARS = UNRESERVED_CHARACTERS + safe
+
+    # Fast path for strings that don't need escaping.
+    if not string.rstrip(NON_ESCAPED_CHARS):
+        return string
+
+    return """".join(
+        [char if char in NON_ESCAPED_CHARS else PERCENT(char) for char in string]
+    )",Use percent-encoding to quote a string.,1,6,0.5,0,aucun
+DOC-01740,httpx,0.27.2,BSD-3-Clause,httpx/_urls.py,URL.params,methode,1,property,275,280,6,1.0,QueryParams,def params(self) -> QueryParams,"def params(self, *, timeout_s: float=30.0) -> QueryParams","@property
+def params(self, *, timeout_s: float=30.0) -> QueryParams:
+    """"""
+        The URL query parameters, neatly parsed and packaged into an immutable
+        multidict representation.
+        """"""
+    return QueryParams(self._uri_reference.query)","The URL query parameters, neatly parsed and packaged into an immutable
+multidict representation.",1,13,0.0,1,parametre_ajoute
+DOC-01744,httpx,0.27.2,BSD-3-Clause,httpx/_urls.py,URL.is_absolute_url,methode,1,property,324,333,10,0.0,bool,def is_absolute_url(self) -> bool,def is_absolute_url(self) -> bool,"def is_absolute_url(self) -> bool:
+        """"""
+        Return `True` for absolute URLs such as 'http://example.com/path',
+        and `False` for relative URLs such as '/path'.
+        """"""
+        # We don't use `.is_absolute` from `rfc3986` because it treats
+        # URLs with a fragment portion as not absolute.
+        # What we actually care about is if the URL provides
+        # a scheme and hostname to which connections should be made.
+        return bool(self._uri_reference.scheme and self._uri_reference.host)","Return `True` for absolute URLs such as 'http://example.com/path',
+and `False` for relative URLs such as '/path'.",1,16,,0,aucun
+DOC-01747,httpx,0.27.2,BSD-3-Clause,httpx/_urls.py,URL.copy_with,methode,1,,343,356,14,1.0,URL,"def copy_with(self, **kwargs: typing.Any) -> URL","def copy_with(self, **kwargs: typing.Any) -> URL","def copy_with(self, **kwargs: typing.Any) -> URL:
+        """"""
+        Copy this URL, returning a new URL with some components altered.
+        Accepts the same set of parameters as the components that are made
+        available via properties on the `URL` class.
+
+        For example:
+
+        url = httpx.URL(""https://www.example.com"").copy_with(
+            username=""jo@gmail.com"", password=""a secret""
+        )
+        assert url == ""https://jo%40email.com:a%20secret@www.example.com""
+        """"""
+        return URL(self, **kwargs)","Copy this URL, returning a new URL with some components altered.
+Accepts the same set of parameters as the components that are made
+available via properties on the `URL` class.
+
+For example:
+
+url = httpx.URL(""https://www.example.com"").copy_with(
+    username=""jo@gmail.com"", password=""a secret""
+)
+assert url == ""https://jo%40email.com:a%20secret@www.example.com""",1,43,0.0,0,aucun
+DOC-01767,httpx,0.27.2,BSD-3-Clause,httpx/_urls.py,QueryParams.get_list,methode,1,,526,535,10,1.0,list[str],"def get_list(self, key: str) -> list[str]","def get_list(self, key: str) -> list[str]","def get_list(self, key: str) -> list[str]:
+        """"""
+        Get all values from the query param for a given key.
+
+        Usage:
+
+        q = httpx.QueryParams(""a=123&a=456&b=789"")
+        assert q.get_list(""a"") == [""123"", ""456""]
+        """"""
+        return list(self._dict.get(str(key), []))","Get all values from the query param for a given key.
+
+Usage:
+
+q = httpx.QueryParams(""a=123&a=456&b=789"")
+assert q.get_list(""a"") == [""123"", ""456""]",1,20,1.0,0,aucun
+DOC-01768,httpx,0.27.2,BSD-3-Clause,httpx/_urls.py,QueryParams.get_list,methode,1,,526,535,10,1.0,list[str],"def get_list(self, key: str) -> list[str]","def get_list(self, key_v2: str) -> list[str]","def get_list(self, key_v2: str) -> list[str]:
+    """"""
+        Get all values from the query param for a given key.
+
+        Usage:
+
+        q = httpx.QueryParams(""a=123&a=456&b=789"")
+        assert q.get_list(""a"") == [""123"", ""456""]
+        """"""
+    return list(self._dict.get(str(key), []))","Get all values from the query param for a given key.
+
+Usage:
+
+q = httpx.QueryParams(""a=123&a=456&b=789"")
+assert q.get_list(""a"") == [""123"", ""456""]",1,20,0.0,1,parametre_renomme
+DOC-01795,httpx,0.27.2,BSD-3-Clause,httpx/_utils.py,same_origin,fonction,1,,169,177,9,2.0,bool,"def same_origin(url: URL, other: URL) -> bool","def same_origin(url: URL, other: URL) -> bool","def same_origin(url: URL, other: URL) -> bool:
+    """"""
+    Return 'True' if the given URLs share the same origin.
+    """"""
+    return (
+        url.scheme == other.scheme
+        and url.host == other.host
+        and port_or_default(url) == port_or_default(other)
+    )",Return 'True' if the given URLs share the same origin.,1,10,0.0,0,aucun
+DOC-01804,httpx,0.27.2,BSD-3-Clause,httpx/_utils.py,peek_filelike_length,fonction,1,,266,288,23,2.0,int | None,def peek_filelike_length(stream: typing.Any) -> int | None,"def peek_filelike_length(stream: typing.Any, *, timeout_s: float=30.0) -> int | None","def peek_filelike_length(stream: typing.Any, *, timeout_s: float=30.0) -> int | None:
+    """"""
+    Given a file-like stream object, return its length in number of bytes
+    without reading it into memory.
+    """"""
+    try:
+        fd = stream.fileno()
+        length = os.fstat(fd).st_size
+    except (AttributeError, OSError):
+        try:
+            offset = stream.tell()
+            length = stream.seek(0, os.SEEK_END)
+            stream.seek(offset)
+        except (AttributeError, OSError):
+            return None
+    return length","Given a file-like stream object, return its length in number of bytes
+without reading it into memory.",1,17,0.5,1,parametre_ajoute
+DOC-01869,requests,2.32.3,Apache-2.0,requests/auth.py,HTTPDigestAuth.build_digest_header,methode,1,,126,234,109,2.0,,"def build_digest_header(self, method, url)","def build_digest_header(self, method, url)","def build_digest_header(self, method, url):
+        """"""
+        :rtype: str
+        """"""
+
+        realm = self._thread_local.chal[""realm""]
+        nonce = self._thread_local.chal[""nonce""]
+        qop = self._thread_local.chal.get(""qop"")
+        algorithm = self._thread_local.chal.get(""algorithm"")
+        opaque = self._thread_local.chal.get(""opaque"")
+        hash_utf8 = None
+
+        if algorithm is None:
+            _algorithm = ""MD5""
+        else:
+            _algorithm = algorithm.upper()
+        # lambdas assume digest modules are imported at the top level
+        if _algorithm == ""MD5"" or _algorithm == ""MD5-SESS"":
+
+            def md5_utf8(x):
+                if isinstance(x, str):
+                    x = x.encode(""utf-8"")
+                return hashlib.md5(x).hexdigest()
+
+            hash_utf8 = md5_utf8
+        elif _algorithm == ""SHA"":
+
+            def sha_utf8(x):
+                if isinstance(x, str):
+                    x = x.encode(""utf-8"")
+                return hashlib.sha1(x).hexdigest()
+
+            hash_utf8 = sha_utf8
+        elif _algorithm == ""SHA-256"":
+
+            def sha256_utf8(x):
+                if isinstance(x, str):
+                    x = x.encode(""utf-8"")
+                return hashlib.sha256(x).hexdigest()
+
+            hash_utf8 = sha256_utf8
+        elif _algorithm == ""SHA-512"":
+
+            def sha512_utf8(x):
+                if isinstance(x, str):
+                    x = x.encode(""utf-8"")
+                return hashlib.sha512(x).hexdigest()
+
+            hash_utf8 = sha512_utf8
+
+        KD = lambda s, d: hash_utf8(f""{s}:{d}"")  # noqa:E731
+
+        if hash_utf8 is None:
+            return None
+
+        # XXX not implemented yet
+        entdig = None
+        p_parsed = urlparse(url)
+        #: path is request-uri defined in RFC 2616 which should not be empty
+        path = p_parsed.path or ""/""
+        if p_parsed.query:
+            path += f""?{p_parsed.query}""
+
+        A1 = f""{self.username}:{realm}:{self.password}""
+        A2 = f""{method}:{path}""
+
+        HA1 = hash_utf8(A1)
+        HA2 = hash_utf8(A2)
+
+        if nonce == self._thread_local.last_nonce:
+            self._thread_local.nonce_count += 1
+        else:
+            self._thread_local.nonce_count = 1
+        ncvalue = f""{self._thread_local.nonce_count:08x}""
+        s = str(self._thread_local.nonce_count).encode(""utf-8"")
+        s += nonce.encode(""utf-8"")
+        s += time.ctime().encode(""utf-8"")
+        s += os.urandom(8)
+
+        cnonce = hashlib.sha1(s).hexdigest()[:16]
+        if _algorithm == ""MD5-SESS"":
+            HA1 = hash_utf8(f""{HA1}:{nonce}:{cnonce}"")
+
+        if not qop:
+            respdig = KD(HA1, f""{nonce}:{HA2}"")
+        elif qop == ""auth"" or ""auth"" in qop.split("",""):
+            noncebit = f""{nonce}:{ncvalue}:{cnonce}:auth:{HA2}""
+            respdig = KD(HA1, noncebit)
+        else:
+            # XXX handle auth-int.
+            return None
+
+        self._thread_local.last_nonce = nonce
+
+        # XXX should the partial digests be encoded too?
+        base = (
+            f'username=""{self.username}"", realm=""{realm}"", nonce=""{nonce}"", '
+            f'uri=""{path}"", response=""{respdig}""'
+        )
+        if opaque:
+            base += f', opaque=""{opaque}""'
+        if algorithm:
+            base += f', algorithm=""{algorithm}""'
+        if entdig:
+            base += f', digest=""{entdig}""'
+        if qop:
+            base += f', qop=""auth"", nc={ncvalue}, cnonce=""{cnonce}""'
+
+        return f""Digest {base}""",:rtype: str,1,2,0.0,0,aucun
+DOC-01884,requests,2.32.3,Apache-2.0,requests/cookies.py,MockRequest.get_header,methode,1,,75,76,2,2.0,,"def get_header(self, name, default=None)","def get_header(self, name, default=None)","def get_header(self, name, default=None):
+        return self._r.headers.get(name, self._new_headers.get(name, default))",,0,0,0.0,0,aucun
+DOC-01897,requests,2.32.3,Apache-2.0,requests/cookies.py,get_cookie_header,fonction,1,,140,148,9,3.0,,"def get_cookie_header(jar, request)","def get_cookie_header(jar, request, *, timeout_s: float=30.0)","def get_cookie_header(jar, request, *, timeout_s: float=30.0):
+    """"""
+    Produce an appropriate Cookie header string to be sent with `request`, or None.
+
+    :rtype: str
+    """"""
+    r = MockRequest(request)
+    jar.add_cookie_header(r)
+    return r.get_new_headers().get('Cookie')","Produce an appropriate Cookie header string to be sent with `request`, or None.
+
+:rtype: str",1,15,0.33,1,parametre_ajoute
+DOC-01899,requests,2.32.3,Apache-2.0,requests/cookies.py,CookieConflictError,classe,1,,170,173,4,,,class CookieConflictError(RuntimeError),class CookieConflictError(RuntimeError),"class CookieConflictError(RuntimeError):
+    """"""There are two cookies that meet the criteria specified in the cookie jar.
+    Use .get and .set and include domain and path args in order to be more specific.
+    """"""","There are two cookies that meet the criteria specified in the cookie jar.
+Use .get and .set and include domain and path args in order to be more specific.",1,29,,0,aucun
+DOC-01946,requests,2.32.3,Apache-2.0,requests/exceptions.py,TooManyRedirects,classe,1,,95,96,2,,,class TooManyRedirects(RequestException),class TooManyRedirects(RequestException),"class TooManyRedirects(RequestException):
+    """"""Too many redirects.""""""",Too many redirects.,1,3,,0,aucun
+DOC-01954,requests,2.32.3,Apache-2.0,requests/exceptions.py,StreamConsumedError,classe,1,,127,128,2,,,"class StreamConsumedError(RequestException, TypeError)","class StreamConsumedError(RequestException, TypeError)","class StreamConsumedError(RequestException, TypeError):
+    """"""The content for this response was already consumed.""""""",The content for this response was already consumed.,1,8,,0,aucun
+DOC-01972,requests,2.32.3,Apache-2.0,requests/models.py,Request,classe,1,,230,310,81,,,class Request(RequestHooksMixin),class Request(RequestHooksMixin),"class Request(RequestHooksMixin):
+    """"""A user-created :class:`Request <Request>` object.
+
+    Used to prepare a :class:`PreparedRequest <PreparedRequest>`, which is sent to the server.
+
+    :param method: HTTP method to use.
+    :param url: URL to send.
+    :param headers: dictionary of headers to send.
+    :param files: dictionary of {filename: fileobject} files to multipart upload.
+    :param data: the body to attach to the request. If a dictionary or
+        list of tuples ``[(key, value)]`` is provided, form-encoding will
+        take place.
+    :param json: json for the body to attach to the request (if files or data is not specified).
+    :param params: URL parameters to append to the URL. If a dictionary or
+        list of tuples ``[(key, value)]`` is provided, form-encoding will
+        take place.
+    :param auth: Auth handler or (user, pass) tuple.
+    :param cookies: dictionary or CookieJar of cookies to attach to this request.
+    :param hooks: dictionary of callback hooks, for internal usage.
+
+    Usage::
+
+      >>> import requests
+      >>> req = requests.Request('GET', 'https://httpbin.org/get')
+      >>> req.prepare()
+      <PreparedRequest [GET]>
+    """"""
+
+    def __init__(
+        self,
+        method=None,
+        url=None,
+        headers=None,
+        files=None,
+        data=None,
+        params=None,
+        auth=None,
+        cookies=None,
+        hooks=None,
+        json=None,
+    ):
+        # Default empty dicts for dict params.
+        data = [] if data is None else data
+        files = [] if files is None else files
+        headers = {} if headers is None else headers
+        params = {} if params is None else params
+        hooks = {} if hooks is None else hooks
+
+        self.hooks = default_hooks()
+        for k, v in list(hooks.items()):
+            self.register_hook(event=k, hook=v)
+
+        self.method = method
+        self.url = url
+        self.headers = headers
+        self.files = files
+        self.data = data
+        self.json = json
+        self.params = params
+        self.auth = auth
+        self.cookies = cookies
+
+    def __repr__(self):
+        return f""<Request [{self.method}]>""
+
+    def prepare(self):
+        """"""Constructs a :class:`PreparedRequest <PreparedRequest>` for transmission and returns it.""""""
+        p = PreparedRequest()
+        p.prepare(
+            method=self.method,
+            url=self.url,
+            headers=self.headers,
+            files=self.files,
+            data=self.data,
+            json=self.json,
+            params=self.params,
+            auth=self.auth,
+            cookies=self.cookies,
+            hooks=self.hooks,
+        )
+        return p","A user-created :class:`Request <Request>` object.
+
+Used to prepare a :class:`PreparedRequest <PreparedRequest>`, which is sent to the server.
+
+:param method: HTTP method to use.
+:param url: URL to send.
+:param headers: dictionary of headers to send.
+:param files: dictionary of {filename: fileobject} files to multipart upload.
+:param data: the body to attach to the request. If a dictionary or
+    list of tuples ``[(key, value)]`` is provided, form-encoding will
+    take place.
+:param json: json for the body to attach to the request (if files or data is not specified).
+:param params: URL parameters to append to the URL. If a dictionary or
+    list of tuples ``[(key, value)]`` is provided, form-encoding will
+    take place.
+:param auth: Auth handler or (user, pass) tuple.
+:param cookies: dictionary or CookieJar of cookies to attach to this request.
+:param hooks: dictionary of callback hooks, for internal usage.
+
+Usage::
+
+  >>> import requests
+  >>> req = requests.Request('GET', 'https://httpbin.org/get')
+  >>> req.prepare()
+  <PreparedRequest [GET]>",1,153,,0,aucun
+DOC-01986,requests,2.32.3,Apache-2.0,requests/models.py,PreparedRequest.prepare_content_length,methode,1,,572,586,15,1.0,,"def prepare_content_length(self, body)","def prepare_content_length(self, body)","def prepare_content_length(self, body):
+        """"""Prepare Content-Length header based on request method and body""""""
+        if body is not None:
+            length = super_len(body)
+            if length:
+                # If length exists, set it. Otherwise, we fallback
+                # to Transfer-Encoding: chunked.
+                self.headers[""Content-Length""] = builtin_str(length)
+        elif (
+            self.method not in (""GET"", ""HEAD"")
+            and self.headers.get(""Content-Length"") is None
+        ):
+            # Set Content-Length to 0 for methods that can have a body
+            # but don't provide one. (i.e. not GET or HEAD)
+            self.headers[""Content-Length""] = ""0""",Prepare Content-Length header based on request method and body,1,9,1.0,0,aucun
+DOC-02013,requests,2.32.3,Apache-2.0,requests/models.py,Response.json,methode,1,,947,978,32,2.0,,"def json(self, **kwargs)","def json(self, *, timeout_s: float=30.0, **kwargs)","def json(self, *, timeout_s: float=30.0, **kwargs):
+    """"""Returns the json-encoded content of a response, if any.
+
+        :param \\*\\*kwargs: Optional arguments that ``json.loads`` takes.
+        :raises requests.exceptions.JSONDecodeError: If the response body does not
+            contain valid json.
+        """"""
+    if not self.encoding and self.content and (len(self.content) > 3):
+        encoding = guess_json_utf(self.content)
+        if encoding is not None:
+            try:
+                return complexjson.loads(self.content.decode(encoding), **kwargs)
+            except UnicodeDecodeError:
+                pass
+            except JSONDecodeError as e:
+                raise RequestsJSONDecodeError(e.msg, e.doc, e.pos)
+    try:
+        return complexjson.loads(self.text, **kwargs)
+    except JSONDecodeError as e:
+        raise RequestsJSONDecodeError(e.msg, e.doc, e.pos)","Returns the json-encoded content of a response, if any.
+
+:param \*\*kwargs: Optional arguments that ``json.loads`` takes.
+:raises requests.exceptions.JSONDecodeError: If the response body does not
+    contain valid json.",1,27,0.5,1,parametre_ajoute
+DOC-02035,requests,2.32.3,Apache-2.0,requests/sessions.py,Session.head,methode,1,,615,624,10,1.0,,"def head(self, url, **kwargs)","def head(self, url)","def head(self, url):
+    """"""Sends a HEAD request. Returns :class:`Response` object.
+
+        :param url: URL for the new :class:`Request` object.
+        :param \\*\\*kwargs: Optional arguments that ``request`` takes.
+        :rtype: requests.Response
+        """"""
+    kwargs.setdefault('allow_redirects', False)
+    return self.request('HEAD', url, **kwargs)","Sends a HEAD request. Returns :class:`Response` object.
+
+:param url: URL for the new :class:`Request` object.
+:param \*\*kwargs: Optional arguments that ``request`` takes.
+:rtype: requests.Response",1,24,1.0,1,parametre_supprime
+DOC-02048,requests,2.32.3,Apache-2.0,requests/status_codes.py,_init,fonction,0,,109,125,17,0.0,,def _init(),def _init(),"def _init():
+    for code, titles in _codes.items():
+        for title in titles:
+            setattr(codes, title, code)
+            if not title.startswith((""\\"", ""/"")):
+                setattr(codes, title.upper(), code)
+
+    def doc(code):
+        names = "", "".join(f""``{n}``"" for n in _codes[code])
+        return ""* %d: %s"" % (code, names)
+
+    global __doc__
+    __doc__ = (
+        __doc__ + ""\n"" + ""\n"".join(doc(code) for code in sorted(_codes))
+        if __doc__ is not None
+        else None
+    )",,0,0,,0,aucun
+DOC-02051,requests,2.32.3,Apache-2.0,requests/structures.py,CaseInsensitiveDict.__setitem__,methode,0,,46,49,4,2.0,,"def __setitem__(self, key, value)","def __setitem__(self, key, value)","def __setitem__(self, key, value):
+        # Use the lowercased key for lookups, but store the actual
+        # key alongside the value.
+        self._store[key.lower()] = (key, value)",,0,0,0.0,0,aucun
+DOC-02082,requests,2.32.3,Apache-2.0,requests/utils.py,get_encoding_from_headers,fonction,1,,539,561,23,1.0,,def get_encoding_from_headers(headers),def get_encoding_from_headers(headers),"def get_encoding_from_headers(headers):
+    """"""Returns encodings from given HTTP Header Dict.
+
+    :param headers: dictionary to extract encoding from.
+    :rtype: str
+    """"""
+
+    content_type = headers.get(""content-type"")
+
+    if not content_type:
+        return None
+
+    content_type, params = _parse_content_type_header(content_type)
+
+    if ""charset"" in params:
+        return params[""charset""].strip(""'\"""")
+
+    if ""text"" in content_type:
+        return ""ISO-8859-1""
+
+    if ""application/json"" in content_type:
+        # Assume UTF-8 based on RFC 4627: https://www.ietf.org/rfc/rfc4627.txt since the charset was unset
+        return ""utf-8""","Returns encodings from given HTTP Header Dict.
+
+:param headers: dictionary to extract encoding from.
+:rtype: str",1,16,1.0,0,aucun
+DOC-02105,requests,2.32.3,Apache-2.0,requests/utils.py,check_header_validity,fonction,1,,1034,1042,9,2.0,,def check_header_validity(header),"def check_header_validity(header, *, timeout_s: float=30.0)","def check_header_validity(header, *, timeout_s: float=30.0):
+    """"""Verifies that header parts don't contain leading whitespace
+    reserved characters, or return characters.
+
+    :param header: tuple, in the format (name, value).
+    """"""
+    name, value = header
+    _validate_header_part(header, name, 0)
+    _validate_header_part(header, value, 1)","Verifies that header parts don't contain leading whitespace
+reserved characters, or return characters.
+
+:param header: tuple, in the format (name, value).",1,21,0.5,1,parametre_ajoute

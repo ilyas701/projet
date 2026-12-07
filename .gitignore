@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.docagent/
+.pytest_cache/
+.ruff_cache/
+models/*
+!models/README.md
+data/codet5/
+reports/
+*.patch

@@ -1,0 +1,12 @@
+# Dépendances légères pour l'intégration continue (sans torch : modèle en mode gabarit, embeddings par hachage)
+fastapi>=0.110
+httpx>=0.27
+python-multipart>=0.0.9
+pydantic>=2.6
+langgraph>=0.2
+chromadb>=0.5
+scikit-learn>=1.3
+numpy>=1.26
+pandas>=2.0
+pytest>=8.0
+ruff>=0.5

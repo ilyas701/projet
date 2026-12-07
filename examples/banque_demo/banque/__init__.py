@@ -1,0 +1,1 @@
+"""Projet bancaire de démonstration."""

@@ -1,221 +1,229 @@
 # DocAgent – Agent de documentation automatique
 
 > Projet n°14 · Cours *Développement et déploiement d'applications intelligentes* · EMSI Casablanca
+> **Binôme (G2)** : Ilyas Errifay · Othman Raji
 
-**Binôme (G2)** : Ilyas Errifay · Othman Raji
-
-**Statut** : 🚧 en cours de développement (phase de cadrage terminée)
+DocAgent analyse un projet **Python**, rédige les docstrings manquantes avec **notre propre modèle** (CodeT5-small fine-tuné), détecte les **écarts entre le code et la documentation** et répond aux **questions sur le code** grâce à un **RAG**.
 
 ---
 
 ## Sommaire
 
-1. [Présentation](#présentation)
+1. [Le problème](#le-problème)
 2. [Fonctionnalités](#fonctionnalités)
 3. [Architecture](#architecture)
-4. [Dataset](#dataset)
-5. [Technologies](#technologies)
-6. [Évaluation](#évaluation)
-7. [Structure du dépôt](#structure-du-dépôt)
-8. [Planning](#planning)
-9. [Crédits et licences](#crédits-et-licences)
+4. [Notre modèle](#notre-modèle)
+5. [Données](#données)
+6. [Résultats](#résultats)
+7. [Installation et lancement](#installation-et-lancement)
+8. [Entraîner le modèle sur Kaggle](#entraîner-le-modèle-sur-kaggle)
+9. [API](#api)
+10. [Tests et intégration continue](#tests-et-intégration-continue)
+11. [Structure du dépôt](#structure-du-dépôt)
+12. [Limites](#limites)
 
 ---
 
-## Présentation
+## Le problème
 
-### Le problème
+Dans la plupart des projets, la documentation du code est **absente** (on la remet à plus tard) ou **fausse** (le code change, la docstring reste). Les nouveaux développeurs perdent du temps à lire le code, et une documentation fausse provoque des erreurs.
 
-Dans la plupart des projets logiciels, la documentation est **absente** ou **obsolète** :
-
-- les développeurs manquent de temps et repoussent sa rédaction ;
-- quand le code change (un paramètre renommé, une fonction supprimée), la documentation n'est pas mise à jour ;
-- les nouveaux développeurs perdent du temps à lire le code ligne par ligne, et une documentation fausse provoque des erreurs.
-
-### La solution
-
-**DocAgent** est un agent IA qui analyse un projet Python, **génère sa documentation** (docstrings, README, documentation des API, schéma d'architecture), **détecte les écarts** entre le code et la documentation existante, et **maintient la documentation à jour** à chaque modification du code. Aucune modification n'est appliquée sans la validation de l'utilisateur.
-
-### Utilisateurs cibles
-
-- Développeurs et responsables techniques qui maintiennent un dépôt Python
-- Nouveaux arrivants qui doivent comprendre rapidement une base de code existante
-
----
+Les outils existants (Sphinx, pdoc, mkdocstrings) **affichent** les docstrings déjà écrites : ils ne les rédigent pas, ne vérifient pas qu'elles correspondent au code et ne répondent pas aux questions.
 
 ## Fonctionnalités
 
-| N° | Fonctionnalité | Description | Résultat |
+| N° | Fonctionnalité | Ce que voit l'utilisateur | Technique |
 | :-: | :---- | :---- | :---- |
-| 1 | **Analyse du projet** | Parcourt le dépôt et extrait fonctions, classes, signatures et imports par analyse statique (le code n'est jamais exécuté) | Inventaire du code + graphe des dépendances |
-| 2 | **Génération des docstrings** | Rédige les docstrings manquantes et vérifie qu'elles décrivent exactement les paramètres réels | Docstrings vérifiées avec score de confiance |
-| 3 | **Documentation des API et README** | Décrit les endpoints des applications FastAPI/Flask au format OpenAPI et rédige un README à jour | `openapi.yaml`, `README.md` |
-| 4 | **Explication de l'architecture** | Résume le rôle de chaque module et génère un diagramme à partir du graphe de dépendances | Résumé + diagramme Mermaid |
-| 5 | **Détection des écarts et mise à jour continue** | Repère les écarts code/documentation et ne réanalyse que ce qui a changé (`git diff`) ; propose les corrections via une Pull Request | Rapport d'écarts + Pull Request |
+| F1 | **Analyse et indexation** | Statistiques du projet, couverture de documentation, schéma des dépendances | `ast` (le code n'est jamais exécuté), ChromaDB |
+| F2 | **Génération des docstrings** | Une docstring proposée par fonction, modifiable, avec un score de confiance | **Notre modèle CodeT5-small fine-tuné** + sections Args/Returns tirées de la vraie signature |
+| F3 | **Détection des écarts** | Tableau des incohérences code / documentation, par gravité | Règles d'analyse (styles Google, reST, NumPy) + comparaison avec un commit précédent |
+| F4 | **Questions sur le code (RAG)** | « Où sont calculés les frais ? » → fonction, fichier, ligne, résumé, code | Embeddings multilingues + ChromaDB + notre modèle pour résumer |
+| F5 | **Patch de correction** | Fichier `docagent.patch` à relire et appliquer avec `git apply` | `difflib` ; rien n'est écrit dans le dépôt sans validation |
 
-Le détail de chaque fonctionnalité (entrées, sorties, outils, exemples) est disponible dans [`docs/Errifay-Raji_Projet14_fonctionnalites.md`](docs/Errifay-Raji_Projet14_fonctionnalites.md).
+| Docstrings | Écarts | Questions (RAG) |
+| :-: | :-: | :-: |
+| ![Docstrings](docs/captures/docstrings.png) | ![Écarts](docs/captures/ecarts.png) | ![Questions](docs/captures/questions.png) |
 
-### Aperçu de l'interface
-
-![Maquette de DocAgent](docs/maquette_DocAgent.png)
-
----
+**Pourquoi le modèle ne rédige que le résumé ?** Les sections `Args` et `Returns` sont construites à partir de la vraie signature : l'agent ne peut donc ni inventer ni oublier un paramètre. Une validation automatique vérifie chaque proposition et, si besoin, l'agent régénère (3 essais au maximum).
 
 ## Architecture
 
 ```mermaid
-flowchart TD
-    U["Utilisateur (développeur)"] -->|URL du dépôt, options| UI["Interface web Streamlit"]
-    GA["GitHub Action (push)"] -->|git diff| API
-    UI --> API["API FastAPI"]
-    API --> O["Orchestrateur LangGraph"]
-    O <-->|prompts / réponses structurées| L["LLM via LiteLLM : Ollama qwen2.5-coder:7b ou Groq Llama 3.3 70B"]
-    O --> T1["list_files / read_file"]
-    O --> T2["parse_ast"]
-    O --> T3["build_dependency_graph"]
-    O --> T4["check_drift"]
-    O --> T5["validate_docstring / validate_openapi"]
-    O --> T6["git_diff / open_pull_request"]
-    G[("Dépôt Git analysé")] --> T1
-    T6 --> G
-    O <--> V[("ChromaDB : fragments de code indexés")]
-    O <--> M[("SQLite : état de la documentation")]
-    O --> R["Rapport + documentation générée"]
-    R --> UI
+flowchart LR
+    U["Développeur"] --> UI["Interface Streamlit"]
+    UI -->|HTTP| API["API FastAPI"]
+    API --> AG["Agent LangGraph"]
+
+    subgraph Analyse["Graphe d'analyse"]
+        L["Charger<br/>(GitHub, .zip, démo)"] --> A["Analyser<br/>(ast)"] --> H["Historique<br/>(commit de référence)"] --> E["Détecter les écarts<br/>(règles)"] --> I["Indexer<br/>(RAG)"]
+    end
+    subgraph Doc["Graphe docstring"]
+        G["Générer"] --> V["Valider"] -->|problème| G
+    end
+    subgraph QA["Graphe question"]
+        R["Rechercher"] --> RE["Répondre"]
+    end
+
+    AG --> Analyse
+    AG --> Doc
+    AG --> QA
+    G --> M["Notre modèle<br/>CodeT5-small fine-tuné"]
+    RE --> M
+    I --> C[("ChromaDB")]
+    R --> C
+    I --> EMB["Modèle d'embeddings<br/>multilingue"]
+    R --> EMB
 ```
 
-**Fonctionnement** : l'orchestrateur LangGraph enchaîne les étapes *analyse → planification → génération → vérification*. Les outils déterministes (analyse syntaxique, graphe de dépendances, détection d'écarts, validation) garantissent la fiabilité ; le LLM se charge de la rédaction. ChromaDB permet de retrouver le contexte utile d'une fonction, et SQLite conserve une empreinte de chaque élément pour le mode incrémental.
+L'interface ne contient aucune logique d'IA : elle appelle l'API, qui délègue à l'agent. L'agent enchaîne ses étapes avec **LangGraph** (une bibliothèque qui décrit un agent comme un graphe d'étapes, avec des boucles comme *générer → valider → régénérer*).
 
----
+## Notre modèle
 
-## Dataset
-
-📁 [`data/dataset_documentation_code.csv`](data/dataset_documentation_code.csv)
-
-| Élément | Valeur |
+| | |
 | :---- | :---- |
-| Taille | 2 108 lignes × 23 colonnes (≈ 4,3 Mo) |
-| Format | CSV, UTF-8 |
-| Source | Code source de 5 bibliothèques Python open source, extrait par analyse statique |
-| Génération | Script [`scripts/build_dataset.py`](scripts/build_dataset.py) (graine aléatoire fixée à 42, résultat reproductible) |
-| Usage | **Évaluation** de l'agent (l'agent n'est pas entraîné sur ces données) |
+| Modèle de départ | [`Salesforce/codet5-small`](https://huggingface.co/Salesforce/codet5-small) (≈ 60 M paramètres, pré-entraîné sur du code) |
+| Méthode | **Fine-tuning** : on continue l'entraînement sur notre tâche (code Python → résumé de docstring) |
+| Données | CodeXGLUE code-to-text, partie Python ([lien Hugging Face](https://huggingface.co/datasets/google/code_x_glue_ct_code_to_text)) |
+| Prétraitement | docstring et commentaires retirés du code, premier paragraphe de la docstring comme cible, 3 à 48 mots |
+| Protection contre la fuite de données | les projets de notre jeu de test (Flask, Click, HTTPX, FastAPI, requests) sont **exclus** de l'entraînement |
+| Matériel | GPU gratuits de Kaggle (2 × T4) |
+| Notebook | [`training/docagent_kaggle.ipynb`](training/docagent_kaggle.ipynb) |
 
-### Projets sources
+Pourquoi pas un modèle entraîné depuis zéro ? Un modèle de langage depuis zéro demande des mois de calcul et des milliards d'exemples. Le fine-tuning nous donne un modèle spécialisé, à nous, avec les moyens d'un projet étudiant.
 
-| Projet | Version | Licence | Lignes | Taux de docstrings |
-| :---- | :---- | :---- | ---: | ---: |
-| requests | 2.32.3 | Apache-2.0 | 289 | 75 % |
-| Flask | 3.0.3 | BSD-3-Clause | 412 | 68 % |
-| Click | 8.1.7 | BSD-3-Clause | 559 | 43 % |
-| HTTPX | 0.27.2 | BSD-3-Clause | 564 | 44 % |
-| FastAPI | 0.115.0 | MIT | 284 | 25 % |
+## Données
 
-### Contenu
-
-Chaque ligne correspond à une **fonction**, une **méthode** ou une **classe** :
-
-| Colonne | Description |
-| :---- | :---- |
-| `id` | Identifiant unique (`DOC-00001` à `DOC-02108`) |
-| `projet`, `version`, `licence`, `fichier` | Origine de l'élément |
-| `nom_qualifie`, `type_element` | Nom complet (ex. `Context.invoke`) et type (`fonction`, `methode`, `classe`) |
-| `signature_originale`, `signature_courante` | Signature réelle et signature après injection éventuelle d'un écart |
-| `code` | Code source complet de l'élément |
-| `docstring_reference` | Docstring écrite par les mainteneurs (vide si absente) |
-| `a_docstring`, `nb_mots_docstring`, `ratio_params_documentes` | Indicateurs sur la documentation existante |
-| `ecart_injecte`, `type_ecart` | Étiquette de vérité terrain pour la détection d'écarts |
-
-### Écarts simulés
-
-Pour évaluer la détection d'écarts, **103 incohérences** ont été introduites volontairement : la signature d'une fonction documentée est modifiée sans mettre à jour sa docstring.
-
-| Type d'écart | Nombre |
-| :---- | ---: |
-| Paramètre ajouté | 63 |
-| Paramètre renommé | 20 |
-| Paramètre supprimé | 20 |
-
-### Limites
-
-- Python uniquement ; projets de bonne qualité, écrits en anglais
-- Écarts limités à la signature (pas de changement de comportement interne)
-- Jeu déséquilibré (≈ 4,9 % d'écarts) : évaluation par précision, rappel et F1
-
----
-
-## Technologies
-
-| Catégorie | Choix |
-| :---- | :---- |
-| Langage | Python 3.11 |
-| Framework d'agents | LangGraph |
-| LLM | Qwen2.5-Coder 7B via Ollama (local, par défaut) · Llama 3.3 70B via Groq (option) · LiteLLM |
-| Base vectorielle | ChromaDB |
-| Mémoire persistante | SQLite |
-| Analyse de code | `ast`, `networkx`, `GitPython` |
-| Interface / API | Streamlit · FastAPI |
-| Tests | pytest, pytest-cov, openapi-spec-validator, ruff |
-| Déploiement | Docker, Docker Compose, GitHub Actions |
-| Monitoring | Journaux JSON, Langfuse |
-
----
-
-## Évaluation
-
-| Dimension | Métrique | Objectif |
+| Rôle | Données | Lien |
 | :---- | :---- | :---- |
-| Détection des écarts | Précision, rappel, F1 sur les 103 écarts | F1 ≥ 0,85 |
-| Qualité des docstrings | ROUGE-L, similarité sémantique, note d'un LLM juge + annotation humaine | Exactitude ≥ 4/5 |
-| Hallucinations | Paramètres inventés ou oubliés après validation | 0 % |
-| Documentation API | Routes couvertes, validité du schéma OpenAPI | 100 % |
-| Couverture | Éléments publics documentés après passage de l'agent | ≥ 90 % |
+| **Entraînement** du modèle | CodeXGLUE code-to-text (Python), paires code → docstring issues de CodeSearchNet | [Hugging Face](https://huggingface.co/datasets/google/code_x_glue_ct_code_to_text) |
+| **Test** de l'agent | Notre dataset : 2 108 fonctions, méthodes et classes de 5 bibliothèques Python, avec 103 écarts injectés volontairement | [`data/dataset_documentation_code.csv`](data/dataset_documentation_code.csv) |
+| Échantillon (dossier de lancement) | 100 lignes du dataset de test | [`data/sample/dataset_echantillon.csv`](data/sample/dataset_echantillon.csv) |
+| Démonstration | Petit projet bancaire fictif avec docstrings manquantes et écarts | [`examples/banque_demo/`](examples/banque_demo) |
 
-Pour éviter de régler l'agent sur les données de test : **Click et requests** servent à la mise au point, **Flask, HTTPX et FastAPI** au test final.
+Colonnes principales du dataset de test : `code`, `signature_originale`, `signature_courante`, `docstring_reference`, `ecart_injecte`, `type_ecart` (paramètre ajouté, renommé ou supprimé). Il est généré par [`scripts/build_dataset.py`](scripts/build_dataset.py).
 
----
+Licences : CodeXGLUE est distribué sous licence C-UDA ; les projets de notre dataset de test sont sous Apache-2.0, BSD-3-Clause ou MIT.
+
+## Résultats
+
+### Détection des écarts (F3)
+
+Mesurée sur les 847 fonctions documentées du dataset de test ([`training/evaluate_drift.py`](training/evaluate_drift.py)) :
+
+| Mode | Précision | Rappel | F1 |
+| :---- | :-: | :-: | :-: |
+| **Incrémental** (comparaison avec la version précédente, comme `git diff`) | 1,00 | 1,00 | 1,00 |
+| Instantané (version actuelle seule) | 0,61 | 0,26 | 0,37 |
+
+Sans historique, beaucoup de docstrings ne citent pas leurs paramètres : un paramètre ajouté est alors indétectable avec certitude. **Le mode incrémental est donc le mode recommandé** (option « Commit de référence » dans l'interface). Le score parfait reste optimiste : nos écarts simulés portent sur la signature, pas sur le comportement des fonctions.
+
+### Génération des docstrings (F2)
+
+À compléter après l'entraînement sur Kaggle : le notebook produit `reports/evaluation_modele.json` (ROUGE-L et BLEU-4 du modèle, comparés à une méthode de base qui résume à partir du nom de la fonction).
+
+| Méthode | ROUGE-L | BLEU-4 |
+| :---- | :-: | :-: |
+| Méthode de base (nom de la fonction) | … | … |
+| **Notre modèle CodeT5-small fine-tuné** | … | … |
+
+## Installation et lancement
+
+### Avec Docker (recommandé)
+
+```bash
+docker compose up --build
+```
+
+- Interface : http://localhost:8501
+- API et documentation Swagger : http://localhost:8000/docs
+
+### Sans Docker
+
+```bash
+python -m venv .venv && source .venv/bin/activate       # Windows : .venv\Scripts\activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt -r requirements-ui.txt
+
+uvicorn api.main:app --reload          # terminal 1
+streamlit run ui/app.py                # terminal 2
+```
+
+Dans l'interface, choisissez **« Démo banque »** puis **Analyser le projet** pour une démonstration immédiate.
+
+Sans modèle entraîné, l'application fonctionne en **mode gabarit** (résumé tiré du nom de la fonction) ; la barre latérale l'indique. Au premier lancement, le modèle d'embeddings (quelques centaines de Mo) est téléchargé depuis Hugging Face.
+
+## Entraîner le modèle sur Kaggle
+
+1. Sur [kaggle.com](https://www.kaggle.com/code) : **New Notebook → File → Import Notebook** → choisir `training/docagent_kaggle.ipynb`.
+2. **Settings → Accelerator → GPU T4 x2** et **Internet → On**.
+3. **Save Version → Save & Run All** (l'entraînement continue même si la page est fermée).
+4. Dans l'onglet **Output**, télécharger `docagent-codet5.zip` et le décompresser dans `models/docagent-codet5/`.
+5. Relancer l'API : la barre latérale affiche « Modèle : CodeT5 fine-tuné chargé ».
+
+Le notebook fait un test rapide sur 2 000 exemples et affiche une estimation de la durée totale avant l'entraînement complet (100 000 exemples × 3 epochs par défaut).
+
+## API
+
+| Méthode | Route | Rôle |
+| :---- | :---- | :---- |
+| GET | `/health` | État de l'API, du modèle et des embeddings |
+| POST | `/analyze` | Analyse un dépôt GitHub public (`repo_url`, `base_ref` optionnel) |
+| POST | `/analyze/upload` | Analyse une archive `.zip` |
+| POST | `/analyze/demo` | Analyse le projet bancaire de démonstration |
+| GET | `/projects/{id}` | Résumé : statistiques, écarts, journal de l'agent, schéma |
+| GET | `/projects/{id}/elements` | Fonctions et classes (`missing_only=true` : sans docstring) |
+| GET | `/projects/{id}/issues` | Écarts détectés |
+| POST | `/projects/{id}/docstring` | Propose une docstring pour un élément (`key`) |
+| POST | `/projects/{id}/ask` | Question sur le code (RAG) |
+| POST | `/projects/{id}/patch` | Construit le patch des docstrings acceptées |
+
+## Tests et intégration continue
+
+```bash
+pip install -r requirements-ci.txt
+pytest -q                 # 35 tests
+ruff check .
+```
+
+Les tests couvrent l'analyse, les règles d'écarts (trois styles de docstrings), la génération, le patch, le RAG, l'API de bout en bout (y compris les archives malveillantes et les URL dangereuses) et la chaîne d'entraînement avec un mini-modèle. GitHub Actions lance le lint, les tests, l'évaluation des écarts et la construction des images Docker à chaque push.
 
 ## Structure du dépôt
 
 ```
 projet/
-├── README.md
-├── data/
-│   └── dataset_documentation_code.csv
-├── docs/
-│   ├── Errifay-Raji_Projet14.md                  # fiche de cadrage
-│   ├── Errifay-Raji_Projet14_fonctionnalites.md  # détail des 5 fonctionnalités
-│   └── maquette_DocAgent.png                     # maquette de l'interface
-└── scripts/
-    └── build_dataset.py                          # génération du dataset
+├── docagent/                 # cœur de l'agent
+│   ├── analysis.py           #   F1 analyse statique (ast)
+│   ├── drift.py              #   F3 détection des écarts
+│   ├── docgen.py             #   F2 génération + validation des docstrings
+│   ├── rag.py                #   F4 embeddings, ChromaDB, réponses
+│   ├── patcher.py            #   F5 patch
+│   ├── agent.py              #   orchestration LangGraph
+│   ├── repo_loader.py        #   clonage Git, archives .zip
+│   ├── textproc.py           #   prétraitement partagé entraînement / inférence
+│   └── config.py
+├── api/main.py               # API FastAPI
+├── ui/app.py                 # interface Streamlit
+├── training/                 # notre modèle
+│   ├── docagent_kaggle.ipynb #   notebook Kaggle prêt à lancer
+│   ├── prepare_data.py
+│   ├── train_codet5.py
+│   ├── evaluate_model.py
+│   └── evaluate_drift.py
+├── data/                     # dataset de test + échantillon
+├── examples/banque_demo/     # projet de démonstration
+├── models/                   # modèle entraîné (non versionné)
+├── tests/                    # 35 tests pytest
+├── docker/ , docker-compose.yml
+└── .github/workflows/ci.yml
 ```
 
-Structure prévue pour le code de l'agent (à venir) : `docagent/` (agent et outils), `api/`, `ui/`, `tests/`, `docker-compose.yml`.
+## Limites
 
-### Régénérer le dataset
+- **Python uniquement** : choix assumé pour livrer un MVP complet en 4 semaines. L'architecture permet d'ajouter d'autres langages (par exemple avec tree-sitter).
+- Le modèle rédige un **résumé d'une phrase** ; les descriptions de chaque paramètre restent à compléter (« À compléter »), ou sont reprises de l'ancienne docstring.
+- Les réponses du RAG désignent la bonne fonction et la résument ; ce n'est pas un chatbot conversationnel.
+- Le code analysé n'est jamais exécuté, et les dépôts sont limités aux URL `https://` publiques.
 
-```bash
-mkdir -p wheels sources
-pip download --no-deps -d wheels requests==2.32.3 flask==3.0.3 click==8.1.7 fastapi==0.115.0 httpx==0.27.2
-for w in wheels/*.whl; do n=$(basename "$w" .whl); mkdir -p "sources/$n"; python -m zipfile -e "$w" "sources/$n"; done
-python scripts/build_dataset.py sources data/dataset_documentation_code.csv
-```
+## Crédits
 
----
-
-## Planning
-
-| Étape | Responsable | Période |
-| :---- | :---- | :---- |
-| Cadrage et dataset | Les deux | 04/11 → 13/11/2026 |
-| Cœur de l'agent (LangGraph) | Ilyas | 10/11 → 24/11/2026 |
-| Outils et mémoire | Othman | 16/11 → 01/12/2026 |
-| Interface et API | Othman | 24/11 → 08/12/2026 |
-| Tests et évaluation | Ilyas (+ les deux) | 01/12 → 14/12/2026 |
-| Conteneurisation et déploiement | Othman | 08/12 → 17/12/2026 |
-| Documentation et présentation | Les deux | 14/12 → 21/12/2026 |
-
----
-
-## Crédits et licences
-
-Le dataset est dérivé du code source des projets suivants, utilisés dans un cadre pédagogique conformément à leurs licences : [requests](https://github.com/psf/requests) (Apache-2.0), [Flask](https://github.com/pallets/flask) (BSD-3-Clause), [Click](https://github.com/pallets/click) (BSD-3-Clause), [HTTPX](https://github.com/encode/httpx) (BSD-3-Clause), [FastAPI](https://github.com/fastapi/fastapi) (MIT).
+Modèle de départ : CodeT5-small (Salesforce, licence Apache-2.0). Données d'entraînement : CodeXGLUE / CodeSearchNet. Projets du dataset de test : [requests](https://github.com/psf/requests), [Flask](https://github.com/pallets/flask), [Click](https://github.com/pallets/click), [HTTPX](https://github.com/encode/httpx), [FastAPI](https://github.com/fastapi/fastapi).
