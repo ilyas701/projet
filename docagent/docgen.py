@@ -86,7 +86,10 @@ class SummaryModel:
             try:
                 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
-                self._tokenizer = AutoTokenizer.from_pretrained(self.model_dir)
+                try:
+                    self._tokenizer = AutoTokenizer.from_pretrained(self.model_dir)
+                except TypeError:  # ancien format de tokens spéciaux (transformers 5)
+                    self._tokenizer = AutoTokenizer.from_pretrained(self.model_dir, additional_special_tokens=[])
                 self._model = AutoModelForSeq2SeqLM.from_pretrained(self.model_dir)
                 self._model.eval()
                 log.info("Modèle chargé depuis %s", self.model_dir)

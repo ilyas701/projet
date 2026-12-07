@@ -19,20 +19,38 @@ pytest.importorskip("rouge_score")
 
 
 def make_tiny_model(path):
-    from tokenizers import Tokenizer, models, pre_tokenizers, trainers
-    from transformers import PreTrainedTokenizerFast, T5Config, T5ForConditionalGeneration
+    """Mini T5 avec un tokenizer au même format que Salesforce/codet5-small.
+
+    Comme le vrai CodeT5, les tokens spéciaux supplémentaires sont décrits par des
+    dictionnaires dans special_tokens_map.json : c'est ce format qui fait échouer
+    transformers 5 sans contournement.
+    """
+    import os
+
+    from tokenizers import ByteLevelBPETokenizer
+    from transformers import T5Config, T5ForConditionalGeneration
 
     corpus = ["def calculer frais montant pays return taux", "Calcule les frais d'un virement .",
               "def ouvrir compte titulaire", "Crée un nouveau compte ."] * 50
-    tok = Tokenizer(models.BPE(unk_token="<unk>"))
-    tok.pre_tokenizer = pre_tokenizers.ByteLevel()
-    tok.train_from_iterator(corpus, trainers.BpeTrainer(vocab_size=300, special_tokens=["<pad>", "</s>", "<unk>"]))
-    fast = PreTrainedTokenizerFast(tokenizer_object=tok, pad_token="<pad>", eos_token="</s>", unk_token="<unk>")
-    cfg = T5Config(vocab_size=len(fast), d_model=32, d_ff=64, d_kv=8, num_layers=1, num_heads=2,
-                   decoder_start_token_id=fast.pad_token_id, pad_token_id=fast.pad_token_id,
-                   eos_token_id=fast.eos_token_id)
+    specials = ["<pad>", "<s>", "</s>", "<unk>", "<mask>"] + [f"<extra_id_{i}>" for i in range(3)]
+    bpe = ByteLevelBPETokenizer()
+    bpe.train_from_iterator(corpus, vocab_size=300, special_tokens=specials)
+    os.makedirs(path, exist_ok=True)
+    bpe.save_model(str(path))
+
+    def tok(content, lstrip=False):
+        return {"content": content, "lstrip": lstrip, "normalized": True, "rstrip": False, "single_word": False}
+
+    base = {"bos_token": tok("<s>"), "eos_token": tok("</s>"), "unk_token": tok("<unk>"), "sep_token": tok("</s>"),
+            "pad_token": tok("<pad>"), "cls_token": tok("<s>"), "mask_token": tok("<mask>", True)}
+    (path / "special_tokens_map.json").write_text(json.dumps(
+        {**base, "additional_special_tokens": [tok(f"<extra_id_{i}>", True) for i in range(3)]}))
+    (path / "added_tokens.json").write_text("{}")
+    (path / "tokenizer_config.json").write_text(json.dumps(
+        {"tokenizer_class": "RobertaTokenizer", "model_max_length": 512, "errors": "replace", **base}))
+    cfg = T5Config(vocab_size=bpe.get_vocab_size(), d_model=32, d_ff=64, d_kv=8, num_layers=1, num_heads=2,
+                   decoder_start_token_id=0, pad_token_id=0, eos_token_id=2)
     T5ForConditionalGeneration(cfg).save_pretrained(path)
-    fast.save_pretrained(path)
 
 
 def test_train_evaluate_and_load(tmp_path):

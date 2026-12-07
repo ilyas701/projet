@@ -47,6 +47,23 @@ def baseline(name: str) -> str:
     return words[0].upper() + words[1:] + "."
 
 
+def load_tokenizer(name_or_path):
+    """Charge le tokenizer de CodeT5, avec contournement pour transformers 5.x.
+
+    Le fichier special_tokens_map.json de Salesforce/codet5-small décrit ses tokens
+    spéciaux supplémentaires dans un ancien format que transformers 5 refuse
+    (TypeError: Input must be a List[Union[str, AddedToken]]). Ces tokens
+    (<extra_id_*>) ne servent pas à notre tâche : on les ignore dans ce cas.
+    """
+    from transformers import AutoTokenizer
+
+    try:
+        return AutoTokenizer.from_pretrained(name_or_path)
+    except TypeError as exc:
+        print(f"Tokenizer : contournement transformers 5 ({exc})")
+        return AutoTokenizer.from_pretrained(name_or_path, additional_special_tokens=[])
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model_dir", default="models/docagent-codet5")
@@ -59,7 +76,7 @@ def main() -> None:
     import pandas as pd
     import torch
     from rouge_score import rouge_scorer
-    from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+    from transformers import AutoModelForSeq2SeqLM
 
     df = pd.read_csv(args.csv)
     df = df[(df.ecart_injecte == 0) & (df.a_docstring == 1) & (df.type_element != "classe")].copy()
@@ -69,7 +86,7 @@ def main() -> None:
     print(f"{len(df)} fonctions évaluées ({df.projet.value_counts().to_dict()})")
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    tok = AutoTokenizer.from_pretrained(args.model_dir)
+    tok = load_tokenizer(args.model_dir)
     model = AutoModelForSeq2SeqLM.from_pretrained(args.model_dir).to(device).eval()
 
     preds: list[str] = []

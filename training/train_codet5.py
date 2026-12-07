@@ -35,6 +35,23 @@ def build_args(cls, **kwargs):
     return cls(**{k: v for k, v in kwargs.items() if k in params})
 
 
+def load_tokenizer(name_or_path):
+    """Charge le tokenizer de CodeT5, avec contournement pour transformers 5.x.
+
+    Le fichier special_tokens_map.json de Salesforce/codet5-small décrit ses tokens
+    spéciaux supplémentaires dans un ancien format que transformers 5 refuse
+    (TypeError: Input must be a List[Union[str, AddedToken]]). Ces tokens
+    (<extra_id_*>) ne servent pas à notre tâche : on les ignore dans ce cas.
+    """
+    from transformers import AutoTokenizer
+
+    try:
+        return AutoTokenizer.from_pretrained(name_or_path)
+    except TypeError as exc:
+        print(f"Tokenizer : contournement transformers 5 ({exc})")
+        return AutoTokenizer.from_pretrained(name_or_path, additional_special_tokens=[])
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data_dir", default="data/codet5")
@@ -58,7 +75,6 @@ def main() -> None:
     from rouge_score import rouge_scorer
     from transformers import (
         AutoModelForSeq2SeqLM,
-        AutoTokenizer,
         DataCollatorForSeq2Seq,
         Seq2SeqTrainer,
         Seq2SeqTrainingArguments,
@@ -75,7 +91,7 @@ def main() -> None:
     print(f"Entraînement : {len(train_df)} exemples · validation : {len(eval_df)}")
     print("GPU :", torch.cuda.device_count(), [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())])
 
-    tokenizer = AutoTokenizer.from_pretrained(args.model_name)
+    tokenizer = load_tokenizer(args.model_name)
     model = AutoModelForSeq2SeqLM.from_pretrained(args.model_name)
 
     def tokenize(batch):
