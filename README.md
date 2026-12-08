@@ -119,12 +119,20 @@ Sans historique, beaucoup de docstrings ne citent pas leurs paramètres : un par
 
 ### Génération des docstrings (F2)
 
-À compléter après l'entraînement sur Kaggle : le notebook produit `reports/evaluation_modele.json` (ROUGE-L et BLEU-4 du modèle, comparés à une méthode de base qui résume à partir du nom de la fonction).
+Mesurée sur 600 fonctions documentées du dataset de test, issues de projets exclus de l'entraînement ([`training/evaluate_model.py`](training/evaluate_model.py)). Le résumé généré est comparé au premier paragraphe de la vraie docstring.
 
 | Méthode | ROUGE-L | BLEU-4 |
 | :---- | :-: | :-: |
-| Méthode de base (nom de la fonction) | … | … |
-| **Notre modèle CodeT5-small fine-tuné** | … | … |
+| Méthode de base (résumé tiré du nom de la fonction) | 17,41 | 2,80 |
+| **Notre modèle CodeT5-small fine-tuné** | **29,81** | **12,74** |
+
+Le fine-tuning apporte **+12,4 points de ROUGE-L** par rapport à la méthode de base (objectif : +10). Détail par projet (ROUGE-L) :
+
+| requests | HTTPX | FastAPI | Click | Flask |
+| :-: | :-: | :-: | :-: | :-: |
+| 34,25 | 31,55 | 32,00 | 27,63 | 26,41 |
+
+Entraînement : 100 000 exemples, 3 epochs, 2 × GPU T4 sur Kaggle.
 
 ## Installation et lancement
 
@@ -220,7 +228,7 @@ projet/
 ## Limites
 
 - **Python uniquement** : choix assumé pour livrer un MVP complet en 4 semaines. L'architecture permet d'ajouter d'autres langages (par exemple avec tree-sitter).
-- Le modèle rédige un **résumé d'une phrase** ; les descriptions de chaque paramètre restent à compléter (« À compléter »), ou sont reprises de l'ancienne docstring.
+- Le modèle rédige un **résumé d'une phrase, en anglais** (comme ses données d'entraînement et la convention des projets Python) ; les descriptions de chaque paramètre sont marquées « TODO: describe. », ou reprises de l'ancienne docstring.
 - Les réponses du RAG désignent la bonne fonction et la résument ; ce n'est pas un chatbot conversationnel.
 - Le code analysé n'est jamais exécuté, et les dépôts sont limités aux URL `https://` publiques.
 

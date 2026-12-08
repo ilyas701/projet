@@ -5,6 +5,10 @@ Répartition du travail, pour éviter les hallucinations :
 - les sections Args / Returns sont construites à partir de la vraie signature,
   donc l'agent ne peut pas inventer ou oublier un paramètre.
 
+Comme les données d'entraînement, les docstrings produites sont en anglais
+(convention des projets Python) ; les descriptions à remplir sont marquées
+« TODO: describe. ».
+
 Si le modèle n'est pas encore entraîné (dossier models/ absent), un mode
 « gabarit » produit un résumé à partir du nom de la fonction, pour que
 l'application reste utilisable. La réponse indique toujours le mode utilisé.
@@ -24,7 +28,7 @@ from .textproc import normalize_code, split_identifier
 
 log = logging.getLogger(__name__)
 
-PLACEHOLDER = "À compléter."
+PLACEHOLDER = "TODO: describe."
 
 
 @dataclass
@@ -108,6 +112,7 @@ class SummaryModel:
         )
         gen_kwargs = dict(
             max_new_tokens=config.MAX_SUMMARY_TOKENS,
+            max_length=None,  # évite le conflit avec max_length=20 du generation_config
             output_scores=True,
             return_dict_in_generate=True,
         )
@@ -135,9 +140,9 @@ def template_summary(el: CodeElement) -> str:
     """Résumé de secours construit à partir du nom (mode gabarit)."""
     words = split_identifier(el.name.strip("_")) or el.name
     if el.kind == "classe":
-        return f"Classe {words}."
+        return f"Class {words}."
     if el.name == "__init__":
-        return "Initialise l'objet."
+        return "Initialize the object."
     return words[0].upper() + words[1:] + "."
 
 

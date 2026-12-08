@@ -149,7 +149,7 @@ def test_build_docstring_keeps_existing_descriptions():
             """
     ''')["f"]
     doc = build_docstring(el, "Nouveau résumé", el.docstring)
-    assert "a: description gardée." in doc and "b: À compléter." in doc
+    assert "a: description gardée." in doc and "b: TODO: describe." in doc
 
 
 def test_validate_detects_invented_parameters():
