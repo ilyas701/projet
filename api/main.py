@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import logging
 import time
+from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from docagent import __version__, config
@@ -156,6 +159,20 @@ def patch(project_id: str, req: PatchRequest) -> dict:
         return agent.patch(project_id, [i.model_dump() for i in req.items])
     except KeyError as exc:
         raise HTTPException(404, str(exc)) from exc
+
+
+# --------------------------------------------------------------------------- #
+# Interface web (dossier frontend/, servie par la même API)
+# --------------------------------------------------------------------------- #
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
+if FRONTEND_DIR.is_dir():
+    app.mount("/app", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+
+    @app.get("/", include_in_schema=False)
+    def home() -> RedirectResponse:
+        return RedirectResponse("/app/")
 
 
 def _ctx(project_id: str):

@@ -11,6 +11,7 @@ RUN pip install -r requirements.txt
 
 COPY docagent ./docagent
 COPY api ./api
+COPY frontend ./frontend
 COPY examples ./examples
 
 RUN useradd --create-home app && mkdir -p /app/.docagent /app/models && chown -R app /app

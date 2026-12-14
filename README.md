@@ -16,11 +16,12 @@ DocAgent analyse un projet **Python**, rédige les docstrings manquantes avec **
 5. [Données](#données)
 6. [Résultats](#résultats)
 7. [Installation et lancement](#installation-et-lancement)
-8. [Entraîner le modèle sur Kaggle](#entraîner-le-modèle-sur-kaggle)
-9. [API](#api)
-10. [Tests et intégration continue](#tests-et-intégration-continue)
-11. [Structure du dépôt](#structure-du-dépôt)
-12. [Limites](#limites)
+8. [Interface web](#interface-web)
+9. [Entraîner le modèle sur Kaggle](#entraîner-le-modèle-sur-kaggle)
+10. [API](#api)
+11. [Tests et intégration continue](#tests-et-intégration-continue)
+12. [Structure du dépôt](#structure-du-dépôt)
+13. [Limites](#limites)
 
 ---
 
@@ -50,7 +51,7 @@ Les outils existants (Sphinx, pdoc, mkdocstrings) **affichent** les docstrings d
 
 ```mermaid
 flowchart LR
-    U["Développeur"] --> UI["Interface Streamlit"]
+    U["Développeur"] --> UI["Interface web<br/>(HTML, CSS, JavaScript)"]
     UI -->|HTTP| API["API FastAPI"]
     API --> AG["Agent LangGraph"]
 
@@ -142,8 +143,9 @@ Entraînement : 100 000 exemples, 3 epochs, 2 × GPU T4 sur Kaggle.
 docker compose up --build
 ```
 
-- Interface : http://localhost:8501
+- **Interface web : http://localhost:8000** (servie par l'API)
 - API et documentation Swagger : http://localhost:8000/docs
+- Ancienne interface Streamlit, gardée pour comparaison : http://localhost:8501
 
 ### Sans Docker
 
@@ -152,11 +154,27 @@ python -m venv .venv && source .venv/bin/activate       # Windows : .venv\Script
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt -r requirements-ui.txt
 
-uvicorn api.main:app --reload          # terminal 1
-streamlit run ui/app.py                # terminal 2
+uvicorn api.main:app --reload
 ```
 
-Dans l'interface, choisissez **« Démo banque »** puis **Analyser le projet** pour une démonstration immédiate.
+Ouvrez ensuite **http://localhost:8000** : l'API sert directement l'interface web, il n'y a rien d'autre à lancer. Choisissez **« Projet de démonstration »** puis **Analyser le projet** pour une démonstration immédiate.
+
+## Interface web
+
+L'interface (dossier `frontend/`) est écrite en HTML, CSS et JavaScript, sans framework ni étape de compilation. Les polices sont incluses dans le dépôt, l'interface marche donc sans connexion Internet.
+
+Son idée : **DocAgent corrige la documentation comme un professeur corrige une copie**. Le code est affiché sur une feuille à grands carreaux ; les erreurs sont raturées et annotées au stylo rouge dans la marge, les propositions de l'agent sont écrites en vert.
+
+| Vue | Ce qu'elle montre |
+|---|---|
+| Note | Taux de documentation entouré au stylo rouge, avec une appréciation (« Peut mieux faire. ») et le nombre d'écarts |
+| La copie | Chaque fonction, sa signature et sa docstring ; les paramètres faux sont raturés et corrigés, une remarque est écrite dans la marge. Un bouton demande une docstring à notre modèle (avec son score de confiance), modifiable avant de l'ajouter au patch |
+| Écarts | Tous les problèmes, classés par gravité ; un clic ouvre la fonction dans la copie |
+| Questions | Questions en français sur le code (RAG) : fonction, fichier, ligne, résumé et code |
+| Architecture | Graphe « qui importe qui », dessiné à la main |
+| Patch | Différences en couleur, téléchargement de `docagent.patch` et commande `git apply` |
+
+L'interface s'adapte au téléphone, se pilote au clavier et respecte le réglage « réduire les animations » du système.
 
 Sans modèle entraîné, l'application fonctionne en **mode gabarit** (résumé tiré du nom de la fonction) ; la barre latérale l'indique. Au premier lancement, le modèle d'embeddings (quelques centaines de Mo) est téléchargé depuis Hugging Face.
 
@@ -210,7 +228,8 @@ projet/
 │   ├── textproc.py           #   prétraitement partagé entraînement / inférence
 │   └── config.py
 ├── api/main.py               # API FastAPI
-├── ui/app.py                 # interface Streamlit
+├── frontend/                 # interface web (HTML, CSS, JS, polices)
+├── ui/app.py                 # ancienne interface Streamlit
 ├── training/                 # notre modèle
 │   ├── docagent_kaggle.ipynb #   notebook Kaggle prêt à lancer
 │   ├── prepare_data.py
