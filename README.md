@@ -99,7 +99,7 @@ Pourquoi pas un modèle entraîné depuis zéro ? Un modèle de langage depuis z
 | **Entraînement** du modèle | CodeXGLUE code-to-text (Python), paires code → docstring issues de CodeSearchNet | [Hugging Face](https://huggingface.co/datasets/google/code_x_glue_ct_code_to_text) |
 | **Test** de l'agent | Notre dataset : 2 108 fonctions, méthodes et classes de 5 bibliothèques Python, avec 103 écarts injectés volontairement | [`data/dataset_documentation_code.csv`](data/dataset_documentation_code.csv) |
 | Échantillon (dossier de lancement) | 100 lignes du dataset de test | [`data/sample/dataset_echantillon.csv`](data/sample/dataset_echantillon.csv) |
-| Démonstration | Petit projet bancaire fictif avec docstrings manquantes et écarts | [`examples/banque_demo/`](examples/banque_demo) |
+| Démonstration | Petit projet bancaire fictif, en anglais, avec docstrings manquantes et écarts | [`examples/bank_demo/`](examples/bank_demo) |
 
 Colonnes principales du dataset de test : `code`, `signature_originale`, `signature_courante`, `docstring_reference`, `ecart_injecte`, `type_ecart` (paramètre ajouté, renommé ou supprimé). Il est généré par [`scripts/build_dataset.py`](scripts/build_dataset.py).
 
@@ -237,7 +237,7 @@ projet/
 │   ├── evaluate_model.py
 │   └── evaluate_drift.py
 ├── data/                     # dataset de test + échantillon
-├── examples/banque_demo/     # projet de démonstration
+├── examples/bank_demo/       # projet de démonstration (en anglais)
 ├── models/                   # modèle entraîné (non versionné)
 ├── tests/                    # 35 tests pytest
 ├── docker/ , docker-compose.yml

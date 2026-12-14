@@ -54,7 +54,7 @@ class AnalyzeRequest(BaseModel):
 
 
 class DocstringRequest(BaseModel):
-    key: str = Field(..., examples=["banque/frais.py::calculer_frais"])
+    key: str = Field(..., examples=["bank/fees.py::compute_fee"])
 
 
 class AskRequest(BaseModel):

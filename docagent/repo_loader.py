@@ -92,8 +92,8 @@ def load_local(path: str) -> tuple[str, Path]:
 
 
 def load_demo() -> tuple[str, Path]:
-    """Projet bancaire de démonstration livré avec DocAgent (examples/banque_demo)."""
-    return uuid.uuid4().hex[:12], config.ROOT / "examples" / "banque_demo"
+    """Projet bancaire de démonstration livré avec DocAgent (examples/bank_demo, code en anglais)."""
+    return uuid.uuid4().hex[:12], config.ROOT / "examples" / "bank_demo"
 
 
 def snapshot_at(root: Path, ref: str) -> Path | None:

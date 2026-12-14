@@ -48,9 +48,9 @@ def test_analyze_demo_project():
     a = analyze_project(DEMO)
     st = a.stats()
     assert st["fichiers"] == 5 and st["classes"] == 4 and st["fichiers_en_erreur"] == 0
-    retirer = a.element("banque/comptes.py::Compte.retirer")
-    assert retirer.params == ["montant", "motif"]          # self ignoré
-    assert "banque.frais" in a.imports["banque.virements"]
+    withdraw = a.element("bank/accounts.py::Account.withdraw")
+    assert withdraw.params == ["amount", "reason"]          # self ignoré
+    assert "bank.fees" in a.imports["bank.transfers"]
 
 
 def test_cls_is_kept_for_plain_functions():
@@ -92,11 +92,11 @@ def test_documented_params_three_styles():
 def test_drift_on_demo():
     a = analyze_project(DEMO)
     issues = {(i.qualname, i.type) for el in a.elements for i in check_element(el)}
-    assert ("Compte.retirer", "parametre_non_documente") in issues
-    assert ("appliquer_remise", "parametre_inexistant") in issues
-    assert ("ouvrir_compte", "parametre_inexistant") in issues
-    assert ("convertir_devise", "docstring_manquante") in issues
-    assert not any(q == "Compte.deposer" for q, _ in issues)
+    assert ("Account.withdraw", "parametre_non_documente") in issues
+    assert ("apply_discount", "parametre_inexistant") in issues
+    assert ("open_account", "parametre_inexistant") in issues
+    assert ("convert_currency", "docstring_manquante") in issues
+    assert not any(q == "Account.deposit" for q, _ in issues)
 
 
 def test_kwargs_documented_options_are_not_errors():
@@ -202,10 +202,10 @@ def index(tmp_path_factory):
 
 
 def test_rag_finds_relevant_function(index):
-    best, _ = index.search("calcul des frais d'un virement", k=3)[0]
-    assert best.qualname == "calculer_frais"
+    best, _ = index.search("compute the fee of a transfer", k=3)[0]
+    assert best.qualname == "compute_fee"
 
 
 def test_rag_finds_account_opening(index):
-    names = [e.qualname for e, _ in index.search("ouvrir un compte", k=3)]
-    assert "ouvrir_compte" in names
+    names = [e.qualname for e, _ in index.search("open a new account", k=3)]
+    assert "open_account" in names

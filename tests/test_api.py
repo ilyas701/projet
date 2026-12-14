@@ -41,33 +41,33 @@ def test_issues_and_elements(client, project):
     issues = client.get(f"/projects/{pid}/issues").json()
     assert issues[0]["severity"] == "ecart"           # les écarts réels en premier
     missing = client.get(f"/projects/{pid}/elements", params={"missing_only": True}).json()
-    assert {"convertir_devise", "verifier_plafond"} <= {e["qualname"] for e in missing}
+    assert {"convert_currency", "check_limit"} <= {e["qualname"] for e in missing}
 
 
 def test_docstring_then_patch(client, project):
     pid = project["project_id"]
-    prop = client.post(f"/projects/{pid}/docstring", json={"key": "banque/frais.py::convertir_devise"}).json()
+    prop = client.post(f"/projects/{pid}/docstring", json={"key": "bank/fees.py::convert_currency"}).json()
     assert prop["source"] == "gabarit"
-    assert "montant" in prop["docstring"] and "taux_change" in prop["docstring"]
+    assert "amount" in prop["docstring"] and "exchange_rate" in prop["docstring"]
     patch = client.post(f"/projects/{pid}/patch", json={"items": [
         {"file": prop["file"], "qualname": prop["qualname"], "docstring": prop["docstring"]}
     ]}).json()
-    assert patch["fichiers"] == ["banque/frais.py"]
-    assert '+    """Convertir devise.' in patch["patch"]
+    assert patch["fichiers"] == ["bank/fees.py"]
+    assert '+    """Convert currency.' in patch["patch"]
 
 
 def test_ask(client, project):
     res = client.post(f"/projects/{project['project_id']}/ask",
-                      json={"question": "Où sont calculés les frais d'un virement ?"}).json()
-    assert res["resultats"][0]["qualname"] == "calculer_frais"
-    assert "calculer_frais" in res["reponse"]
+                      json={"question": "How do I compute the fee of a transfer?"}).json()
+    assert res["resultats"][0]["qualname"] == "compute_fee"
+    assert "compute_fee" in res["reponse"]
 
 
 def test_upload_zip(client):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
         for path in DEMO.rglob("*.py"):
-            zf.write(path, f"banque_demo/{path.relative_to(DEMO).as_posix()}")
+            zf.write(path, f"bank_demo/{path.relative_to(DEMO).as_posix()}")
     r = client.post("/analyze/upload", files={"file": ("demo.zip", buf.getvalue(), "application/zip")})
     assert r.status_code == 200, r.text
     assert r.json()["stats"]["fichiers"] == 5

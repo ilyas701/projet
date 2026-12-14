@@ -187,12 +187,12 @@ function renderHome() {
       <figure class="demo-copy">
         <div class="sheet" aria-label="Exemple de correction">
           <p class="note-marge" style="top:58px">À revoir</p>
-          <div class="copie-doc"><span class="sig">def ouvrir_compte(titulaire, depot_initial=0.0):</span>
-    """Crée un nouveau compte pour un client.
+          <div class="copie-doc"><span class="sig">def open_account(holder, initial_deposit=0.0):</span>
+    """Create a new account for a customer.
 
     Args:
-        <del class="rature">client</del><ins class="correction">titulaire</ins> (str): nom du titulaire.
-        depot_initial (float): premier dépôt.
+        <del class="rature">customer</del><ins class="correction">holder</ins> (str): name of the account holder.
+        initial_deposit (float): first deposit.
     """</div>
           <p class="remarque" style="margin-top:10px">Le paramètre a été renommé, la docstring n'a pas suivi.</p>
         </div>
@@ -232,7 +232,7 @@ function renderHome() {
           </div>
           <div class="source-panel" data-panel="demo" ${state.source !== "demo" ? "hidden" : ""}>
             <div class="demo-box">
-              <p><strong>Une petite banque en Python</strong>, 5 fichiers.</p>
+              <p><strong>Une petite banque en Python</strong>, 5 fichiers, code et docstrings en anglais.</p>
               <p>On y a glissé des erreurs exprès&nbsp;: un paramètre renommé sans mettre à jour la docstring, un paramètre oublié, des fonctions sans docstring. Idéal pour voir l'agent au travail en quelques secondes.</p>
             </div>
           </div>
@@ -710,7 +710,7 @@ function renderEcarts(panel) {
 
 function suggestions() {
   if (state.project.source.startsWith("projet de démonstration")) {
-    return ["Où sont calculés les frais d'un virement ?", "Comment retirer de l'argent d'un compte ?", "Que se passe-t-il si le solde est insuffisant ?", "Comment convertir une devise ?"];
+    return ["Où sont calculés les frais d'un virement ?", "Comment retirer de l'argent d'un compte ?", "Que se passe-t-il si le solde est insuffisant ?", "How do I convert a currency?"];
   }
   return ["Où le projet gère-t-il les erreurs ?", "Quelle fonction lit la configuration ?", "Comment une requête est-elle envoyée ?"];
 }

@@ -12,4 +12,4 @@ os.environ.setdefault("DOCAGENT_MODEL_DIR", str(Path(tempfile.mkdtemp()) / "pas_
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-DEMO = ROOT / "examples" / "banque_demo"
+DEMO = ROOT / "examples" / "bank_demo"
