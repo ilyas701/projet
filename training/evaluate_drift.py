@@ -5,7 +5,7 @@ Deux modes sont mesurés :
 - « instantané » : l'agent ne voit que la version actuelle (signature + docstring) ;
 - « incrémental » : l'agent compare avec la version précédente (comme avec git diff).
 
-Usage : python training/evaluate_drift.py --csv data/2_evaluation_test/dataset_documentation_code.csv --out reports
+Usage : python training/evaluate_drift.py --csv data/2_evaluation_test/dataset_evaluation_test.csv --out reports
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def prf(tp: int, fp: int, fn: int) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--csv", default="data/2_evaluation_test/dataset_documentation_code.csv")
+    ap.add_argument("--csv", default="data/2_evaluation_test/dataset_evaluation_test.csv")
     ap.add_argument("--out", default="reports")
     args = ap.parse_args()
 
