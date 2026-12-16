@@ -75,7 +75,7 @@ Pourquoi pas un modèle entraîné depuis zéro ? Un modèle de langage depuis z
 
 | Rôle | Données | Lien |
 | :---- | :---- | :---- |
-| **Entraînement** du modèle | CodeXGLUE code-to-text (Python), paires code → docstring issues de CodeSearchNet | [Hugging Face](https://huggingface.co/datasets/google/code_x_glue_ct_code_to_text), détails dans [`data/1_entrainement/dataset_entrainement.txt`](data/1_entrainement/dataset_entrainement.txt) |
+| **Entraînement** du modèle | CodeXGLUE code-to-text (Python), paires code → docstring issues de CodeSearchNet | [Hugging Face](https://huggingface.co/datasets/google/code_x_glue_ct_code_to_text), détails dans [`data/1_entrainement/lien_dataset_huggingface.txt`](data/1_entrainement/lien_dataset_huggingface.txt) |
 | **Test** de l'agent | Notre dataset : 2 108 fonctions, méthodes et classes de 5 bibliothèques Python, avec 103 écarts injectés volontairement | [`data/2_evaluation_test/dataset_documentation_code.csv`](data/2_evaluation_test/dataset_documentation_code.csv) |
 | Échantillon (dossier de lancement) | 100 lignes du dataset de test | [`data/3_echantillon/dataset_echantillon.csv`](data/3_echantillon/dataset_echantillon.csv) |
 | Démonstration | Petit projet bancaire fictif, en anglais, avec docstrings manquantes et écarts | [`examples/bank_demo/`](examples/bank_demo) |
