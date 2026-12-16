@@ -1,6 +1,6 @@
 """API REST de DocAgent (FastAPI).
 
-Lancer : uvicorn api.main:app --reload
+Lancer : uvicorn api.main:app  (sans --reload : il redémarre le serveur quand un projet est décompressé dans .docagent/)
 Documentation interactive : http://localhost:8000/docs
 """
 
@@ -38,6 +38,9 @@ agent = DocAgent()
 async def log_requests(request: Request, call_next):
     start = time.perf_counter()
     response = await call_next(request)
+    if request.url.path.startswith("/app"):
+        # le navigateur revalide l'interface à chaque visite : pas de vieille version en cache
+        response.headers["Cache-Control"] = "no-cache"
     log.info("%s %s -> %s (%.0f ms)", request.method, request.url.path, response.status_code,
              (time.perf_counter() - start) * 1000)
     return response

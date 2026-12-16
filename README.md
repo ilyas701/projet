@@ -41,40 +41,19 @@ Les outils existants (Sphinx, pdoc, mkdocstrings) **affichent** les docstrings d
 | F4 | **Questions sur le code (RAG)** | « Où sont calculés les frais ? » → fonction, fichier, ligne, résumé, code | Embeddings multilingues + ChromaDB + notre modèle pour résumer |
 | F5 | **Patch de correction** | Fichier `docagent.patch` à relire et appliquer avec `git apply` | `difflib` ; rien n'est écrit dans le dépôt sans validation |
 
-| Docstrings | Écarts | Questions (RAG) |
+| Accueil | La copie | La copie (docstrings) |
 | :-: | :-: | :-: |
-| ![Docstrings](docs/captures/docstrings.png) | ![Écarts](docs/captures/ecarts.png) | ![Questions](docs/captures/questions.png) |
+| ![Accueil](docs/captures/accueil.png) | ![La copie](docs/captures/copie.png) | ![Docstrings](docs/captures/docstrings.png) |
+| **Écarts** | **Questions (avant la question)** | **Questions (réponse)** |
+| ![Écarts](docs/captures/ecarts.png) | ![Questions avant](docs/captures/questions_avant.png) | ![Questions](docs/captures/questions.png) |
+| **Architecture** | **Patch** | |
+| ![Architecture](docs/captures/architecture.png) | ![Patch](docs/captures/patch.png) | |
 
 **Pourquoi le modèle ne rédige que le résumé ?** Les sections `Args` et `Returns` sont construites à partir de la vraie signature : l'agent ne peut donc ni inventer ni oublier un paramètre. Une validation automatique vérifie chaque proposition et, si besoin, l'agent régénère (3 essais au maximum).
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    U["Développeur"] --> UI["Interface web<br/>(HTML, CSS, JavaScript)"]
-    UI -->|HTTP| API["API FastAPI"]
-    API --> AG["Agent LangGraph"]
-
-    subgraph Analyse["Graphe d'analyse"]
-        L["Charger<br/>(GitHub, .zip, démo)"] --> A["Analyser<br/>(ast)"] --> H["Historique<br/>(commit de référence)"] --> E["Détecter les écarts<br/>(règles)"] --> I["Indexer<br/>(RAG)"]
-    end
-    subgraph Doc["Graphe docstring"]
-        G["Générer"] --> V["Valider"] -->|problème| G
-    end
-    subgraph QA["Graphe question"]
-        R["Rechercher"] --> RE["Répondre"]
-    end
-
-    AG --> Analyse
-    AG --> Doc
-    AG --> QA
-    G --> M["Notre modèle<br/>CodeT5-small fine-tuné"]
-    RE --> M
-    I --> C[("ChromaDB")]
-    R --> C
-    I --> EMB["Modèle d'embeddings<br/>multilingue"]
-    R --> EMB
-```
+![Architecture de DocAgent](docs/architecture.png)
 
 L'interface ne contient aucune logique d'IA : elle appelle l'API, qui délègue à l'agent. L'agent enchaîne ses étapes avec **LangGraph** (une bibliothèque qui décrit un agent comme un graphe d'étapes, avec des boucles comme *générer → valider → régénérer*).
 
@@ -96,9 +75,9 @@ Pourquoi pas un modèle entraîné depuis zéro ? Un modèle de langage depuis z
 
 | Rôle | Données | Lien |
 | :---- | :---- | :---- |
-| **Entraînement** du modèle | CodeXGLUE code-to-text (Python), paires code → docstring issues de CodeSearchNet | [Hugging Face](https://huggingface.co/datasets/google/code_x_glue_ct_code_to_text) |
-| **Test** de l'agent | Notre dataset : 2 108 fonctions, méthodes et classes de 5 bibliothèques Python, avec 103 écarts injectés volontairement | [`data/dataset_documentation_code.csv`](data/dataset_documentation_code.csv) |
-| Échantillon (dossier de lancement) | 100 lignes du dataset de test | [`data/sample/dataset_echantillon.csv`](data/sample/dataset_echantillon.csv) |
+| **Entraînement** du modèle | CodeXGLUE code-to-text (Python), paires code → docstring issues de CodeSearchNet | [Hugging Face](https://huggingface.co/datasets/google/code_x_glue_ct_code_to_text), détails dans [`data/1_entrainement/dataset_entrainement.txt`](data/1_entrainement/dataset_entrainement.txt) |
+| **Test** de l'agent | Notre dataset : 2 108 fonctions, méthodes et classes de 5 bibliothèques Python, avec 103 écarts injectés volontairement | [`data/2_evaluation_test/dataset_documentation_code.csv`](data/2_evaluation_test/dataset_documentation_code.csv) |
+| Échantillon (dossier de lancement) | 100 lignes du dataset de test | [`data/3_echantillon/dataset_echantillon.csv`](data/3_echantillon/dataset_echantillon.csv) |
 | Démonstration | Petit projet bancaire fictif, en anglais, avec docstrings manquantes et écarts | [`examples/bank_demo/`](examples/bank_demo) |
 
 Colonnes principales du dataset de test : `code`, `signature_originale`, `signature_courante`, `docstring_reference`, `ecart_injecte`, `type_ecart` (paramètre ajouté, renommé ou supprimé). Il est généré par [`scripts/build_dataset.py`](scripts/build_dataset.py).
@@ -154,10 +133,10 @@ python -m venv .venv && source .venv/bin/activate       # Windows : .venv\Script
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt -r requirements-ui.txt
 
-uvicorn api.main:app --reload
+uvicorn api.main:app
 ```
 
-Ouvrez ensuite **http://localhost:8000** : l'API sert directement l'interface web, il n'y a rien d'autre à lancer. Choisissez **« Projet de démonstration »** puis **Analyser le projet** pour une démonstration immédiate.
+Ouvrez ensuite **http://localhost:8000** : l'API sert directement l'interface web, il n'y a rien d'autre à lancer. Pour une démonstration immédiate, choisissez **« Archive .zip »**, déposez `examples/bank_demo.zip`, puis cliquez sur **Analyser le projet**.
 
 ## Interface web
 
@@ -236,7 +215,10 @@ projet/
 │   ├── train_codet5.py
 │   ├── evaluate_model.py
 │   └── evaluate_drift.py
-├── data/                     # dataset de test + échantillon
+├── data/
+│   ├── 1_entrainement/       # lien Hugging Face du dataset d'entraînement + fine-tuning
+│   ├── 2_evaluation_test/    # notre dataset de test (CSV)
+│   └── 3_echantillon/        # 100 lignes du dataset de test
 ├── examples/bank_demo/       # projet de démonstration (en anglais)
 ├── models/                   # modèle entraîné (non versionné)
 ├── tests/                    # 35 tests pytest

@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from docagent.textproc import clean_summary, normalize_code  # noqa: E402
 
-# Projets de notre jeu de test (data/dataset_documentation_code.csv) : exclus de l'entraînement
+# Projets de notre jeu de test (data/2_evaluation_test/dataset_documentation_code.csv) : exclus de l'entraînement
 EXCLUDED_REPOS = ("flask", "httpx", "fastapi", "click", "psf/requests", "kennethreitz/requests", "requests/requests")
 
 

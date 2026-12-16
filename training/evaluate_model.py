@@ -1,4 +1,4 @@
-"""Évalue notre modèle fine-tuné sur NOTRE jeu de test (data/dataset_documentation_code.csv).
+"""Évalue notre modèle fine-tuné sur NOTRE jeu de test (data/2_evaluation_test/dataset_documentation_code.csv).
 
 Les 5 projets du CSV ont été exclus de l'entraînement (training/prepare_data.py),
 le modèle ne les a donc jamais vus.
@@ -9,7 +9,7 @@ de la vraie docstring : ROUGE-L et BLEU-4. On compare aussi à une méthode de b
 
 Usage :
   python training/evaluate_model.py --model_dir models/docagent-codet5 \
-      --csv data/dataset_documentation_code.csv --out reports
+      --csv data/2_evaluation_test/dataset_documentation_code.csv --out reports
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ def load_tokenizer(name_or_path):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model_dir", default="models/docagent-codet5")
-    ap.add_argument("--csv", default="data/dataset_documentation_code.csv")
+    ap.add_argument("--csv", default="data/2_evaluation_test/dataset_documentation_code.csv")
     ap.add_argument("--out", default="reports")
     ap.add_argument("--max_samples", type=int, default=600)
     ap.add_argument("--batch_size", type=int, default=32)

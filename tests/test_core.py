@@ -209,3 +209,22 @@ def test_rag_finds_relevant_function(index):
 def test_rag_finds_account_opening(index):
     names = [e.qualname for e, _ in index.search("open a new account", k=3)]
     assert "open_account" in names
+
+
+def test_correction_keeps_developer_summary():
+    """Docstring existante avec un écart : le résumé du développeur est gardé, seuls les paramètres changent."""
+    from docagent.agent import DocAgent
+    from tests.conftest import DEMO
+
+    agent = DocAgent()
+    ctx = agent.analyze("local", str(DEMO))
+    prop = agent.propose_docstring(ctx.project_id, "bank/accounts.py::Account.withdraw")
+    assert prop.source == "docstring"
+    assert prop.docstring.startswith("Take money out of the account.")
+    assert "amount (float): sum to withdraw." in prop.docstring
+    assert "reason (str): TODO: describe." in prop.docstring
+    assert "float: the new balance." in prop.docstring
+
+    renamed = agent.propose_docstring(ctx.project_id, "bank/fees.py::apply_discount").docstring
+    assert "premium_customer (bool): true if the customer has the premium plan." in renamed
+    assert "is_premium_customer" not in renamed

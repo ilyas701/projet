@@ -20,7 +20,7 @@ EMBEDDED = [
     "training/train_codet5.py",
     "training/evaluate_model.py",
 ]
-CSV_URL = "https://raw.githubusercontent.com/ilyas701/projet/main/data/dataset_documentation_code.csv"
+CSV_URL = "https://raw.githubusercontent.com/ilyas701/projet/main/data/2_evaluation_test/dataset_documentation_code.csv"
 
 
 def md(text: str) -> dict:
@@ -42,7 +42,7 @@ il génère le résumé de sa docstring.
 
 - **Modèle de départ** : `Salesforce/codet5-small` (environ 60 millions de paramètres)
 - **Données** : CodeXGLUE code-to-text, partie Python (`google/code_x_glue_ct_code_to_text`)
-- **Test** : notre dataset (`data/dataset_documentation_code.csv`), dont les projets sont exclus de l'entraînement
+- **Test** : notre dataset (`data/2_evaluation_test/dataset_documentation_code.csv`), dont les projets sont exclus de l'entraînement
 
 ## Avant de lancer
 1. **Settings → Accelerator → GPU T4 x2**
@@ -51,7 +51,7 @@ il génère le résumé de sa docstring.
    **Save Version → Save & Run All (Commit)**. Le résultat apparaît ensuite dans l'onglet *Output*.
 """),
         code("!nvidia-smi\nimport torch, transformers\nprint('torch', torch.__version__, '| transformers', transformers.__version__, '| GPU :', torch.cuda.device_count())"),
-        code("!pip install -q rouge-score\n!mkdir -p docagent training data models reports"),
+        code("!pip install -q rouge-score\n!mkdir -p docagent training data/2_evaluation_test models reports"),
         md("## 1. Scripts du projet\nCopie des scripts du dépôt GitHub (générée par `tools/build_kaggle_notebook.py`)."),
     ]
     for rel in EMBEDDED:
@@ -92,9 +92,9 @@ flags = "--fp16" if FP16 else ""
 !python training/train_codet5.py --data_dir data/codet5 --output_dir models/docagent-codet5 --max_train_samples {MAX_TRAIN} --epochs {EPOCHS} --batch_size {BATCH} {flags}
 """),
         md("## 5. Évaluation sur notre dataset\nComparaison avec une méthode de base qui résume à partir du nom de la fonction."),
-        code(f"!wget -q {CSV_URL} -O data/dataset_documentation_code.csv\n"
+        code(f"!wget -q {CSV_URL} -O data/2_evaluation_test/dataset_documentation_code.csv\n"
              "!python training/evaluate_model.py --model_dir models/docagent-codet5 "
-             "--csv data/dataset_documentation_code.csv --out reports"),
+             "--csv data/2_evaluation_test/dataset_documentation_code.csv --out reports"),
         md("## 6. Récupérer le modèle"),
         code("""
 import shutil

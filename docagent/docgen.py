@@ -146,10 +146,12 @@ def template_summary(el: CodeElement) -> str:
     return words[0].upper() + words[1:] + "."
 
 
-def build_docstring(el: CodeElement, summary: str, existing: str = "") -> str:
-    """Docstring au style Google : résumé du modèle + Args/Returns tirés de la signature.
+def build_docstring(el: CodeElement, summary: str, existing: str = "",
+                    renamed: dict[str, str] | None = None) -> str:
+    """Docstring au style Google : résumé + Args/Returns tirés de la signature.
 
     Les descriptions déjà présentes dans une ancienne docstring sont conservées.
+    `renamed` : nouveau nom -> ancien nom, pour reprendre la description d'un paramètre renommé.
     """
     summary = summary.strip() or PLACEHOLDER
     if summary[-1] not in ".!?":
@@ -159,6 +161,9 @@ def build_docstring(el: CodeElement, summary: str, existing: str = "") -> str:
         return summary
 
     old_desc = _existing_descriptions(existing)
+    for new, old in (renamed or {}).items():
+        if new not in old_desc and old in old_desc:
+            old_desc[new] = old_desc[old]
     annotations = _param_annotations(el)
     parts = [summary]
     if el.params:
@@ -191,12 +196,24 @@ def _param_annotations(el: CodeElement) -> dict[str, str]:
 
 
 def _existing_descriptions(docstring: str) -> dict[str, str]:
-    """Récupère « nom: description » d'une ancienne section Args (style Google)."""
+    """Récupère les descriptions d'une ancienne docstring : paramètres (Google ou reST) et valeur
+    de retour (clé « __returns__ »)."""
     import re
 
     out: dict[str, str] = {}
     if not docstring:
         return out
+    # reST : « :param nom: description » et « :return: description »
+    for m in re.finditer(r"^[ \t]*:param[ \t]+(?:[\w\[\], ]+[ \t]+)?(\w+)[ \t]*:[ \t]*(.+)$", docstring, re.MULTILINE):
+        out.setdefault(m.group(1), m.group(2).strip())
+    m = re.search(r"^[ \t]*:returns?[ \t]*:[ \t]*(.+)$", docstring, re.MULTILINE)
+    if m:
+        out.setdefault("__returns__", m.group(1).strip())
+    # Google : section Returns (première ligne « type: description » ou « description »)
+    m = re.search(r"^[ \t]*Returns?:[ \t]*\n[ \t]+(?:[\w\[\], .|]+:[ \t]*)?(.+)$", docstring, re.MULTILINE)
+    if m:
+        out.setdefault("__returns__", m.group(1).strip())
+    # Google : « nom (type): description »
     for m in re.finditer(r"^[ \t]+(\*{0,2}\w+)[ \t]*(?:\([^)]*\))?[ \t]*:[ \t]*(.+)$", docstring, re.MULTILINE):
         out.setdefault(m.group(1).lstrip("*"), m.group(2).strip())
     return out

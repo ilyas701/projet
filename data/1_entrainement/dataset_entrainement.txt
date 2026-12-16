@@ -1,0 +1,58 @@
+DATASET D'ENTRAÎNEMENT DE NOTRE PROPRE MODÈLE
+=============================================
+
+Le fichier n'est pas dans le dépôt : il pèse plusieurs centaines de Mo, au-delà de la limite
+de GitHub. Il est téléchargé directement depuis Hugging Face au moment de l'entraînement.
+
+Lien         : https://huggingface.co/datasets/google/code_x_glue_ct_code_to_text
+Identifiant  : google/code_x_glue_ct_code_to_text (configuration : python)
+
+
+1. Description du dataset
+-------------------------
+Nom      : CodeXGLUE, tâche code-to-text, partie Python (Microsoft)
+Origine  : CodeSearchNet, fonctions Python publiques de GitHub avec leur docstring
+Licence  : C-UDA (Computational Use of Data Agreement)
+Contenu  : paires « code d'une fonction -> docstring », 251 820 exemples d'entraînement
+
+Filtres déjà appliqués par Microsoft :
+- le code peut être analysé en arbre syntaxique (AST) ;
+- la docstring a entre 3 et 256 tokens ;
+- pas d'images ni de liens dans la docstring ;
+- docstrings en anglais uniquement.
+
+Nos filtres en plus (script training/prepare_data.py) :
+- code : docstring et commentaires retirés ;
+- cible : première phrase (premier paragraphe) de la docstring, de 3 à 48 mots ;
+- doublons retirés ;
+- dépôts de notre dataset de test exclus (Flask, FastAPI, Click, HTTPX, requests),
+  pour que le modèle ne les ait jamais vus.
+
+
+2. Fine-tuning
+--------------
+Modèle de départ    : Salesforce/codet5-small (environ 60 millions de paramètres)
+Tâche apprise       : écrire la première phrase d'une docstring à partir du code
+Exemples            : 100 000 pour l'entraînement, 1 000 pour la validation
+Époques             : 3
+Batch               : 32 par GPU
+Taux d'apprentissage: 0,0001
+Longueur maximale   : 256 tokens pour le code, 64 pour le résumé
+Matériel            : Kaggle, 2 GPU T4
+Durée               : environ 51 minutes
+Résultat validation : ROUGE-L 35,78
+
+Script d'entraînement : training/train_codet5.py
+Notebook Kaggle       : training/docagent_kaggle.ipynb (il télécharge ce dataset automatiquement)
+Modèle obtenu         : models/docagent-codet5/
+
+
+3. Évaluation sur notre dataset de test (data/2_evaluation_test/)
+---------------------------------------------------------------
+600 fonctions jamais vues pendant l'entraînement :
+
+                          ROUGE-L    BLEU-4
+Méthode de base           17,41      2,80
+Notre propre modèle       29,81     12,74
+
+Soit +12,4 points de ROUGE-L, pour un objectif de +10.

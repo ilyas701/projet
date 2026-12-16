@@ -31,6 +31,7 @@ from .docgen import (
 )
 from .patcher import make_patch
 from .rag import CodeIndex, Embedder, answer
+from .textproc import clean_summary
 
 log = logging.getLogger(__name__)
 
@@ -94,6 +95,27 @@ class QAState(TypedDict, total=False):
     k: int
     index: CodeIndex
     result: dict
+
+
+def _renamed(el: CodeElement) -> dict[str, str]:
+    """Paramètres probablement renommés (nouveau nom -> ancien nom), d'après les écarts détectés."""
+    issues = drift.check_element(el)
+    out: dict[str, str] = {}
+    gone = []
+    for i in issues:
+        if i.type == "parametre_inexistant":
+            if i.detail.get("remplacant"):
+                out[i.detail["remplacant"]] = i.detail["parametre"]
+            else:
+                gone.append(i.detail["parametre"])
+        elif i.type == "parametre_renomme_probable":
+            out[i.detail["parametre"]] = i.detail["ancien_nom"]
+    undocumented = [i.detail["parametre"] for i in issues if i.type == "parametre_non_documente"
+                    and i.detail["parametre"] not in out]
+    if len(gone) == 1 and len(undocumented) == 1:
+        # un seul paramètre disparu et un seul non décrit : c'est le même, renommé
+        out[undocumented[0]] = gone[0]
+    return out
 
 
 def _log(state: dict, msg: str) -> list[str]:
@@ -221,16 +243,22 @@ class DocAgent:
         def generer(state: DocState) -> dict:
             el = state["element"]
             attempts = state.get("attempts", 0) + 1
-            summary = self.model.summarize(el.source, sample=attempts > 1) if self.model.available else None
-            if summary is None or not summary.text:
-                summary = Summary(template_summary(el), "gabarit", None)
+            kept = clean_summary(el.docstring) if el.has_docstring else ""
+            if kept:
+                # docstring existante : on garde le résumé écrit par le développeur
+                # et on corrige seulement les paramètres
+                summary = Summary(kept, "docstring", None)
+            else:
+                summary = self.model.summarize(el.source, sample=attempts > 1) if self.model.available else None
+                if summary is None or not summary.text:
+                    summary = Summary(template_summary(el), "gabarit", None)
             return {"attempts": attempts, "summary": summary,
-                    "docstring": build_docstring(el, summary.text, el.docstring)}
+                    "docstring": build_docstring(el, summary.text, el.docstring, _renamed(el))}
 
         def valider(state: DocState) -> dict:
             problems = validate_docstring(state["element"], state["docstring"], state["summary"].text)
-            if state["summary"].source == "gabarit":
-                # sans modèle, la qualité du résumé n'est pas évaluée (seule la signature compte)
+            if state["summary"].source in ("gabarit", "docstring"):
+                # résumé par gabarit ou écrit par le développeur : seule la signature est vérifiée
                 problems = [p for p in problems if not p.startswith("Résumé")]
             cand = {"docstring": state["docstring"], "summary": state["summary"], "problems": problems}
             best = state.get("best")

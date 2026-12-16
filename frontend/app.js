@@ -7,7 +7,7 @@ const toastEl = document.getElementById("toast");
 
 const state = {
   health: null,
-  source: "git",          // onglet de l'accueil : git | zip | demo
+  source: "git",          // onglet de l'accueil : git | zip
   zipFile: null,
   project: null,          // résumé renvoyé par /analyze
   elements: [],
@@ -17,9 +17,10 @@ const state = {
   tab: "copie",
   onlyTodo: false,
   proposals: new Map(),   // key -> proposition de l'agent
+  editing: new Set(),     // éléments déjà dans le patch qu'on rouvre pour les modifier
   kept: new Map(),        // key -> {file, qualname, docstring}
   qa: [],
-  patch: null,
+  patches: new Map(),    // key -> patch généré pour cette docstring seule
 };
 
 // --------------------------------------------------------------------------- outils
@@ -65,6 +66,27 @@ const store = {
   get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* stockage indisponible */ } },
 };
+
+// Les docstrings proposées, corrigées et retenues sont gardées dans le navigateur :
+// elles survivent à un rafraîchissement de la page (F5).
+function editsKey(p) {
+  // même projet relu une deuxième fois (démo, même dépôt) : on retrouve les corrections
+  return `docagent.edits.v2.${p.source === "archive .zip" ? `zip:${zipName(p) || p.project_id}` : p.source}`;
+}
+function saveEdits() {
+  if (!state.project) return;
+  try { localStorage.setItem(editsKey(state.project), JSON.stringify({ p: [...state.proposals], k: [...state.kept], t: [...state.patches] })); } catch { /* stockage plein ou bloqué */ }
+}
+function loadEdits() {
+  try {
+    const d = JSON.parse(localStorage.getItem(editsKey(state.project)) || "null");
+    if (!d) return;
+    const keys = new Set(state.elements.map((e) => e.key));
+    state.proposals = new Map(d.p.filter(([k]) => keys.has(k)));
+    state.kept = new Map(d.k.filter(([k]) => keys.has(k)));
+    state.patches = new Map((d.t || []).filter(([k]) => state.kept.has(k)));
+  } catch { /* données illisibles : on repart de zéro */ }
+}
 
 // Générateur pseudo-aléatoire : le même élément reçoit toujours le même trait de stylo.
 function rng(seedStr) {
@@ -206,7 +228,7 @@ function renderHome() {
         <h2 id="titre-form">Quel projet relire&nbsp;?</h2>
         <p class="sub">Choisissez d'où vient le code.</p>
         <div class="source-tabs" role="tablist" aria-label="Source du code">
-          ${[["git", "Dépôt GitHub"], ["zip", "Archive .zip"], ["demo", "Projet de démonstration"]]
+          ${[["git", "Dépôt GitHub"], ["zip", "Archive .zip"]]
             .map(([k, label]) => `<button role="tab" type="button" data-source="${k}" aria-selected="${state.source === k}">${label}</button>`).join("")}
         </div>
         <form id="analyze-form" novalidate>
@@ -229,12 +251,6 @@ function renderHome() {
               <strong id="drop-title">${state.zipFile ? esc(state.zipFile.name) : "Déposez une archive .zip ici"}</strong>
               <span>${state.zipFile ? "Cliquez pour en choisir une autre." : "ou cliquez pour la choisir. 50 Mo au maximum."}</span>
             </label>
-          </div>
-          <div class="source-panel" data-panel="demo" ${state.source !== "demo" ? "hidden" : ""}>
-            <div class="demo-box">
-              <p><strong>Une petite banque en Python</strong>, 5 fichiers, code et docstrings en anglais.</p>
-              <p>On y a glissé des erreurs exprès&nbsp;: un paramètre renommé sans mettre à jour la docstring, un paramètre oublié, des fonctions sans docstring. Idéal pour voir l'agent au travail en quelques secondes.</p>
-            </div>
           </div>
           <div class="form-actions">
             <button class="btn" type="submit" id="go">Analyser le projet</button>
@@ -283,9 +299,13 @@ function renderHome() {
     } else if (state.source === "zip") {
       if (!state.zipFile) { err.textContent = "Choisissez d'abord une archive .zip."; err.hidden = false; return; }
       const fd = new FormData(); fd.append("file", state.zipFile);
-      job = { label: state.zipFile.name, ref: null, run: () => api("/analyze/upload", { method: "POST", body: fd }) };
-    } else {
-      job = { label: "la banque de démonstration", ref: null, run: () => api("/analyze/demo", { method: "POST" }) };
+      const zipName = state.zipFile.name.replace(/\.zip$/i, "");
+      job = { label: state.zipFile.name, ref: null, run: async () => {
+        const r = await api("/analyze/upload", { method: "POST", body: fd });
+        // l'API ne connaît pas le nom du fichier : on le garde pour le titre et les corrections
+        try { localStorage.setItem(`docagent.zipname.${r.project_id}`, zipName); } catch { /* stockage bloqué */ }
+        return r;
+      } };
     }
     runAnalysis(job);
   });
@@ -353,13 +373,14 @@ async function openProject(summary) {
   ]);
   Object.assign(state, {
     project: summary, elements, issues,
-    issuesByKey: new Map(), proposals: new Map(), kept: new Map(), qa: [], patch: null,
+    issuesByKey: new Map(), proposals: new Map(), kept: new Map(), editing: new Set(), qa: [], patches: new Map(),
     tab: "copie", onlyTodo: false,
   });
   for (const i of issues) {
     if (!state.issuesByKey.has(i.key)) state.issuesByKey.set(i.key, []);
     state.issuesByKey.get(i.key).push(i);
   }
+  loadEdits();
   const files = fileList();
   state.file = files.find((f) => f.todo > 0)?.file || files[0]?.file || null;
   store.set("docagent.project", pid);
@@ -372,13 +393,22 @@ function fileList() {
     if (!map.has(el.file)) map.set(el.file, { file: el.file, n: 0, todo: 0 });
     const f = map.get(el.file);
     f.n++;
-    if (state.issuesByKey.has(el.key)) f.todo++;
+    if (state.issuesByKey.has(el.key) && !state.kept.has(el.key)) f.todo++;
   }
   return [...map.values()].sort((a, b) => a.file.localeCompare(b.file));
 }
 
+function zipName(p) {
+  try { return localStorage.getItem(`docagent.zipname.${p.project_id}`); } catch { return null; }
+}
+
+function isBankDemo() {
+  return state.elements.some((e) => e.file.startsWith("bank/"));
+}
+
 function projectName(p) {
   if (p.source.startsWith("projet de démonstration")) return "Banque de démonstration";
+  if (p.source === "archive .zip") return zipName(p) === "bank_demo" ? "Banque de démonstration" : (zipName(p) || "Archive .zip");
   const m = p.source.match(/github\.com\/([^/\s]+\/[^/\s]+?)(\.git)?$/);
   return m ? m[1] : p.source;
 }
@@ -394,34 +424,67 @@ function appreciation(stats, ec) {
   return parts.join(" ");
 }
 
+// Chiffres « après vos corrections » : les éléments dont la docstring est dans le patch
+// ne comptent plus comme écarts, et ceux qui n'en avaient pas deviennent documentés.
+function liveStats() {
+  const s = state.project.stats;
+  const left = state.issues.filter((i) => !state.kept.has(i.key));
+  const newlyDocumented = state.elements.filter((e) => state.kept.has(e.key) && !e.has_docstring).length;
+  const documentes = s.documentes + newlyDocumented;
+  return {
+    left,
+    documentes,
+    couverture: s.elements ? (documentes / s.elements) * 100 : 0,
+    ecarts: left.filter((i) => i.severity === "ecart").length,
+    a_verifier: left.filter((i) => i.severity === "a_verifier").length,
+    manquantes: left.filter((i) => i.severity === "manquant").length,
+    corrected: state.kept.size,
+  };
+}
+
+function headHtml(first = false) {
+  const p = state.project, s = p.stats, ec = p.ecarts, L = liveStats();
+  const mode = p.reference ? `Mode incrémental, comparé à ${esc(p.reference)}.` : "Mode instantané, sans version de référence.";
+  const changed = L.corrected > 0;
+  const was = (now, before) => (changed && now !== before ? `<small class="avant">au départ ${before}</small>` : "");
+  return `
+      <div class="note-globale" title="Part des éléments qui ont une docstring${changed ? ", en comptant les corrections du patch" : ""}">
+        <svg viewBox="0 0 150 112" aria-hidden="true"><path class="${first ? "trace" : ""}" pathLength="1" style="--len:1" d="${penEllipse(150, 112, p.project_id)}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <span class="valeur">${pct(L.couverture)}</span>
+      </div>
+      <div class="project-title">
+        <h1>${esc(projectName(p))}</h1>
+        <p class="meta">${plural(s.fichiers, "fichier", "fichiers")}, ${plural(s.fonctions_et_methodes, "fonction ou méthode", "fonctions et méthodes")}, ${plural(s.classes, "classe", "classes")}. ${L.documentes} éléments documentés sur ${s.elements}${changed ? ` (${s.documentes} avant vos corrections, ${pct(s.couverture)})` : ""}. ${mode}</p>
+        <p class="appreciation remarque">${esc(appreciation({ couverture: L.couverture }, { ecarts: L.ecarts }))}</p>
+      </div>
+      <div class="counters">
+        <button class="counter counter--rouge" type="button" data-goto="ecart"><b>${L.ecarts}</b><span>${L.ecarts > 1 ? "écarts" : "écart"}</span>${was(L.ecarts, ec.ecarts)}</button>
+        <button class="counter counter--crayon" type="button" data-goto="a_verifier"><b>${L.a_verifier}</b><span>à vérifier</span>${was(L.a_verifier, ec.a_verifier)}</button>
+        <button class="counter" type="button" data-goto="manquant"><b>${L.manquantes}</b><span>sans docstring</span>${was(L.manquantes, ec.docstrings_manquantes)}</button>
+      </div>`;
+}
+
+function bindHead() {
+  main.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => {
+    setTab("ecarts");
+    document.getElementById(`grp-${b.dataset.goto}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+}
+
 function renderProject(first = false) {
   const p = state.project, s = p.stats, ec = p.ecarts;
   document.title = `${projectName(p)}, relu par DocAgent`;
   const mode = p.reference ? `Mode incrémental, comparé à ${esc(p.reference)}.` : "Mode instantané, sans version de référence.";
   const tabs = [
     ["copie", "La copie", ""],
-    ["ecarts", "Écarts", state.issues.length],
+    ["ecarts", "Écarts", liveStats().left.length],
     ["questions", "Questions", ""],
     ["architecture", "Architecture", ""],
     ["patch", "Patch", state.kept.size || ""],
   ];
   main.innerHTML = `
   <div class="wrap">
-    <section class="project-head" aria-label="Résumé de la relecture">
-      <div class="note-globale" title="Part des éléments qui ont une docstring">
-        <svg viewBox="0 0 150 112" aria-hidden="true"><path class="${first ? "trace" : ""}" pathLength="1" style="--len:1" d="${penEllipse(150, 112, p.project_id)}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-        <span class="valeur">${pct(s.couverture)}</span>
-      </div>
-      <div class="project-title">
-        <h1>${esc(projectName(p))}</h1>
-        <p class="meta">${plural(s.fichiers, "fichier", "fichiers")}, ${plural(s.fonctions_et_methodes, "fonction ou méthode", "fonctions et méthodes")}, ${plural(s.classes, "classe", "classes")}. ${s.documentes} éléments documentés sur ${s.elements}. ${mode}</p>
-        <p class="appreciation remarque">${esc(appreciation(s, ec))}</p>
-      </div>
-      <div class="counters">
-        <button class="counter counter--rouge" type="button" data-goto="ecart"><b>${ec.ecarts}</b><span>${ec.ecarts > 1 ? "écarts" : "écart"}</span></button>
-        <button class="counter counter--crayon" type="button" data-goto="a_verifier"><b>${ec.a_verifier}</b><span>à vérifier</span></button>
-        <button class="counter" type="button" data-goto="manquant"><b>${ec.docstrings_manquantes}</b><span>sans docstring</span></button>
-      </div>
+    <section class="project-head" id="project-head" aria-label="Résumé de la relecture">${headHtml(first)}
     </section>
 
     <div class="tabs" role="tablist" aria-label="Vues du projet">
@@ -443,10 +506,7 @@ function renderProject(first = false) {
     const i = keys.indexOf(state.tab) + (e.key === "ArrowRight" ? 1 : -1);
     setTab(keys[(i + keys.length) % keys.length], true);
   });
-  main.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => {
-    setTab("ecarts");
-    document.getElementById(`grp-${b.dataset.goto}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }));
+  bindHead();
   renderPanel();
 }
 
@@ -461,6 +521,14 @@ function setTab(tab, focus = false) {
 function updateBadges() {
   const b = main.querySelector('#tab-patch');
   if (b) b.innerHTML = `Patch${state.kept.size ? `<span class="badge">${state.kept.size}</span>` : ""}`;
+  const e = main.querySelector('#tab-ecarts');
+  if (e) e.innerHTML = `Écarts<span class="badge">${liveStats().left.length}</span>`;
+  const head = main.querySelector("#project-head");
+  if (head) { head.innerHTML = headHtml(); bindHead(); }
+  for (const f of fileList()) {
+    const cnt = main.querySelector(`[data-file="${CSS.escape(f.file)}"] .cnt`);
+    if (cnt) { cnt.textContent = f.todo || "✓"; cnt.classList.toggle("ok", !f.todo); }
+  }
 }
 
 function renderPanel() {
@@ -554,34 +622,44 @@ function renderCopie(panel) {
   panel.querySelectorAll("[data-file]").forEach((b) => b.addEventListener("click", () => { state.file = b.dataset.file; renderCopie(panel); }));
   panel.querySelector("#only-todo").addEventListener("change", (e) => { state.onlyTodo = e.target.checked; renderCopie(panel); });
   panel.querySelectorAll(".element").forEach(bindElement);
+  panel.querySelectorAll(".proposal textarea").forEach(fitTextarea);
 }
 
 function elementHtml(el) {
   const issues = state.issuesByKey.get(el.key) || [];
-  const v = verdictOf(issues);
+  const fixed = state.kept.has(el.key);
+  const editing = fixed && state.editing.has(el.key);
+  const v = fixed ? "ok" : verdictOf(issues);
   const prop = state.proposals.get(el.key);
   const end = el.end_lineno || el.lineno;
   return `
   <article class="element" data-key="${esc(el.key)}" aria-label="${esc(KIND[el.kind] || el.kind)} ${esc(el.qualname)}">
     <span class="lineno">l. ${el.lineno}</span>
-    <span class="verdict" title="${v === "ok" ? "Rien à redire" : issues.map((i) => esc(i.message)).join("\n")}">${MARKS[v]}</span>
+    <span class="verdict" title="${fixed ? "Corrigé" : v === "ok" ? "Rien à redire" : issues.map((i) => esc(i.message)).join("\n")}">${MARKS[v]}</span>
     <div class="el-head"><span class="el-kind">${esc(KIND[el.kind] || el.kind)}${el.qualname.includes(".") ? ` de ${esc(el.qualname.split(".").slice(0, -1).join("."))}` : ""}</span></div>
     <div class="el-sig">${signatureHtml(el)}</div>
-    ${el.has_docstring
+    ${fixed
+      ? `<div class="el-doc copie-doc">${esc(state.kept.get(el.key).docstring)}</div>`
+      : el.has_docstring
       ? `<div class="el-doc copie-doc">${markedDocstring(el.docstring, issues)}</div>`
       : issues.length
         ? `<div class="el-doc vide">Pas de docstring.</div>`
         : `<div class="el-doc vide neutre">Pas de docstring, ce n'est pas exigé pour un élément privé.</div>`}
     <div class="el-notes">
-      ${issues.length
-        ? issues.map((i) => `<p class="remarque" title="${esc(i.message)}">${esc(shortRemark(i))}</p>`).join("")
-        : `<p class="remarque remarque--vert">Rien à redire.</p>`}
+      ${fixed
+        ? `<p class="remarque remarque--vert">Corrigé.</p>`
+        : !issues.length
+        ? `<p class="remarque remarque--vert">Rien à redire.</p>`
+        : issues.map((i) => `<p class="remarque" title="${esc(i.message)}">${esc(shortRemark(i))}</p>`).join("")}
     </div>
     <div class="el-actions">
+      ${fixed && !editing ? `<span class="kept">${MARKS.ok.replace('viewBox="0 0 30 30"', 'viewBox="0 0 30 30" width="18" height="18"')}Dans le patch</span>
+        <button class="btn-link" type="button" data-act="edit" style="font-size:var(--t-0)">Modifier</button>
+        <button class="btn-link" type="button" data-act="unkeep" style="font-size:var(--t-0)">Retirer du patch</button>` : ""}
       ${issues.length && !prop ? `<button class="btn btn--small" type="button" data-act="propose">${el.has_docstring ? "Proposer une correction" : "Rédiger la docstring"}</button>` : ""}
-      ${!issues.length && !prop ? `<button class="btn-link" type="button" data-act="propose" style="font-size:var(--t-0)">${el.has_docstring ? "Proposer une autre docstring" : "Rédiger quand même"}</button>` : ""}
+      ${!issues.length && !prop && !el.has_docstring ? `<button class="btn-link" type="button" data-act="propose" style="font-size:var(--t-0)">Rédiger quand même</button>` : ""}
     </div>
-    ${prop ? proposalHtml(el, prop) : ""}
+    ${prop && (!fixed || editing) ? proposalHtml(el, prop) : ""}
     <details class="el-code code">
       <summary>Voir le code (lignes ${el.lineno} à ${end})</summary>
       <pre class="src" data-src></pre>
@@ -597,17 +675,19 @@ function proposalHtml(el, prop) {
   return `
   <div class="proposal" aria-live="polite">
     <div class="proposal-head">
-      <span class="qui">${byModel ? `Proposée par <span class="surligne">notre propre modèle</span>` : "Proposée avec un gabarit (modèle non chargé)"}</span>
+      <span class="qui">${byModel ? `Proposée par <span class="surligne">notre propre modèle</span>`
+        : prop.source === "docstring" ? "Résumé du développeur gardé, paramètres corrigés par l'agent"
+        : "Proposée avec un gabarit (modèle non chargé)"}</span>
       ${conf !== null ? `<span class="meta confiance">confiance ${conf} %<span class="barre"><i style="width:${conf}%"></i></span></span>` : ""}
-      <span class="meta">${prop.attempts > 1 ? `trouvée au ${prop.attempts}<sup>e</sup> essai` : "trouvée du premier coup"}</span>
+      ${prop.source === "modele" ? `<span class="meta">${prop.attempts > 1 ? `trouvée au ${prop.attempts}<sup>e</sup> essai` : "trouvée du premier coup"}</span>` : ""}
     </div>
     <textarea id="ta-${esc(el.key)}" spellcheck="false" aria-label="Docstring proposée, modifiable">${esc(text)}</textarea>
     ${prop.problems && prop.problems.length ? `<p class="problems">Points à relire : ${esc(prop.problems.join(" ; "))}</p>` : ""}
     <div class="row">
       ${kept
-        ? `<span class="kept">${MARKS.ok.replace('viewBox="0 0 30 30"', 'viewBox="0 0 30 30" width="18" height="18"')}Dans le patch</span><button class="btn btn--small btn--ghost" type="button" data-act="unkeep">Retirer du patch</button>`
+        ? `<button class="btn btn--small btn--vert" type="button" data-act="keep">Terminer</button><button class="btn btn--small btn--ghost" type="button" data-act="unkeep">Retirer du patch</button>`
         : `<button class="btn btn--small btn--vert" type="button" data-act="keep">Ajouter au patch</button>`}
-      <button class="btn btn--small btn--ghost" type="button" data-act="propose">Proposer une autre version</button>
+      <span class="saved" aria-live="polite">${kept ? "Vos modifications sont enregistrées dans le patch." : "Modifiez le texte si besoin, puis ajoutez-le au patch."}</span>
     </div>
   </div>`;
 }
@@ -629,25 +709,48 @@ function bindElement(node) {
         const prop = await api(`/projects/${state.project.project_id}/docstring`, { json: { key } });
         state.proposals.set(key, prop);
         state.kept.delete(key);
+        saveEdits();
       } catch (err) { toast(err.message); }
       rerenderElement(key);
       updateBadges();
     } else if (act === "keep") {
       const text = node.querySelector("textarea").value;
+      const wasKept = state.kept.has(key);
       state.kept.set(key, { file: el.file, qualname: el.qualname, docstring: text });
-      state.patch = null;
+      state.editing.delete(key);
+      state.patches.delete(key);
+      saveEdits();
       rerenderElement(key); updateBadges();
-      toast("Ajoutée au patch.");
+      toast(wasKept ? "Modification enregistrée." : "Ajoutée au patch.");
+    } else if (act === "edit") {
+      state.editing.add(key);
+      rerenderElement(key);
     } else if (act === "unkeep") {
-      state.kept.delete(key); state.patch = null;
+      state.kept.delete(key); state.editing.delete(key); state.patches.delete(key); saveEdits();
       rerenderElement(key); updateBadges();
     }
   });
   node.addEventListener("input", (e) => {
     if (e.target.tagName !== "TEXTAREA") return;
+    fitTextarea(e.target);
+    // la correction est enregistrée à chaque frappe, même avant « Ajouter au patch »
     const k = state.kept.get(key);
-    if (k) { k.docstring = e.target.value; state.patch = null; }
+    if (k) { k.docstring = e.target.value; state.patches.delete(key); }
+    const p = state.proposals.get(key);
+    if (p) p.docstring = e.target.value;
+    saveEdits();
+    const nd = node.querySelector(".el-doc");
+    if (nd && k) nd.textContent = e.target.value;
+    const st = node.querySelector(".saved");
+    if (st) st.textContent = k ? "Correction enregistrée dans le patch." : "Brouillon enregistré.";
   });
+}
+
+// La zone de texte s'agrandit pour montrer toute la docstring, sans barre de défilement.
+function fitTextarea(ta) {
+  if (!ta) return;
+  ta.style.height = "auto";
+  ta.style.height = `${ta.scrollHeight + 4}px`;
 }
 
 function rerenderElement(key) {
@@ -659,6 +762,7 @@ function rerenderElement(key) {
   const node = tpl.content.firstElementChild;
   old.replaceWith(node);
   bindElement(node);
+  fitTextarea(node.querySelector("textarea"));
   node.querySelector("textarea")?.focus({ preventScroll: true });
 }
 
@@ -691,15 +795,19 @@ function renderEcarts(panel) {
   panel.innerHTML = GROUPS.map(([sev, title, expl]) => {
     const list = state.issues.filter((i) => i.severity === sev);
     if (!list.length) return "";
+    const left = list.filter((i) => !state.kept.has(i.key)).length;
     return `
     <section class="issues-group" id="grp-${sev}" aria-labelledby="h-${sev}">
-      <h2 id="h-${sev}">${title}<span class="n">${list.length}</span></h2>
+      <h2 id="h-${sev}">${title}<span class="n">${left ? `${left} à corriger` : "tout est corrigé"}${left !== list.length ? `, ${list.length - left} corrigé${list.length - left > 1 ? "s" : ""}` : ""}</span></h2>
       <p class="expl">${expl}</p>
       <ul class="issue-list">
-        ${list.map((i) => `<li><button type="button" data-key="${esc(i.key)}">
+        ${list.map((i) => {
+          const done = state.kept.has(i.key);
+          return `<li class="${done ? "is-done" : ""}"><button type="button" data-key="${esc(i.key)}">
           <span class="where">${esc(i.qualname)}<small>${esc(i.file)}, ligne ${i.lineno}</small></span>
-          <span>${esc(i.message)}</span>
-          <span class="go">Voir dans la copie</span></button></li>`).join("")}
+          <span class="msg">${esc(i.message)}</span>
+          <span class="go">${done ? "Corrigé" : "Voir dans la copie"}</span></button></li>`;
+        }).join("")}
       </ul>
     </section>`;
   }).join("");
@@ -709,7 +817,7 @@ function renderEcarts(panel) {
 // --------------------------------------------------------------------------- onglet : questions
 
 function suggestions() {
-  if (state.project.source.startsWith("projet de démonstration")) {
+  if (isBankDemo()) {
     return ["Où sont calculés les frais d'un virement ?", "Comment retirer de l'argent d'un compte ?", "Que se passe-t-il si le solde est insuffisant ?", "How do I convert a currency?"];
   }
   return ["Où le projet gère-t-il les erreurs ?", "Quelle fonction lit la configuration ?", "Comment une requête est-elle envoyée ?"];
@@ -892,8 +1000,11 @@ function renderArchitecture(panel) {
 
 // --------------------------------------------------------------------------- onglet : patch
 
+// Un patch par docstring : chacune se génère, se relit et se télécharge séparément.
+const patchName = (it) => `docagent_${it.qualname.replace(/[^\w.-]+/g, "_")}.patch`;
+
 function renderPatch(panel) {
-  const items = [...state.kept.values()];
+  const items = [...state.kept.entries()];
   if (!items.length) {
     panel.innerHTML = `<div class="empty"><h2>Le patch est vide</h2>
       <p>Dans la copie, demandez une docstring à l'agent, relisez-la, puis cliquez sur « Ajouter au patch ». Rien n'est écrit dans votre dépôt tant que vous n'appliquez pas le patch vous-même.</p>
@@ -903,57 +1014,66 @@ function renderPatch(panel) {
   }
   panel.innerHTML = `
     <h2 class="file-title" style="font-family:var(--sans)">${plural(items.length, "docstring retenue", "docstrings retenues")}</h2>
-    <p class="file-sub">Relisez-les une dernière fois. Le patch se génère à partir de ce texte.</p>
+    <p class="file-sub">Chaque docstring a son propre patch : générez, relisez et téléchargez-les une par une.</p>
     <ul class="patch-list">
-      ${items.map((it) => `<li><div class="top"><b>${esc(it.qualname)}</b><span class="loc" style="color:var(--crayon);font-size:.8125rem">${esc(it.file)}</span></div><pre>${esc(it.docstring)}</pre></li>`).join("")}
-    </ul>
-    <div class="form-actions"><button class="btn" type="button" id="make-patch">${state.patch ? "Générer à nouveau" : "Générer le patch"}</button></div>
-    <div id="patch-out">${state.patch ? patchOutHtml(state.patch) : ""}</div>`;
+      ${items.map(([key, it]) => {
+        const p = state.patches.get(key);
+        return `<li data-key="${esc(key)}">
+          <div class="top"><b>${esc(it.qualname)}${p ? ` <span class="kept" style="margin-left:8px">${MARKS.ok.replace('viewBox="0 0 30 30"', 'viewBox="0 0 30 30" width="16" height="16"')}Patch généré</span>` : ""}</b><span class="loc" style="color:var(--crayon);font-size:.8125rem">${esc(it.file)}</span></div>
+          <pre class="doc">${esc(it.docstring)}</pre>
+          <div class="form-actions" style="margin-top:12px">
+            <button class="btn btn--small" type="button" data-act="gen">${p ? "Générer à nouveau" : "Générer le patch"}</button>
+          </div>
+          ${p ? patchOutHtml(p, it) : ""}
+        </li>`;
+      }).join("")}
+    </ul>`;
 
-  panel.querySelector("#make-patch").addEventListener("click", async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true; btn.textContent = "Génération…";
-    try {
-      state.patch = await api(`/projects/${state.project.project_id}/patch`, { json: { items } });
-      renderPatch(panel);
-      panel.querySelector("#patch-out").scrollIntoView({ behavior: "smooth", block: "start" });
-    } catch (err) {
-      toast(err.message);
-      btn.disabled = false; btn.textContent = "Générer le patch";
-    }
+  panel.querySelectorAll(".patch-list > li").forEach((li) => {
+    const key = li.dataset.key;
+    const it = state.kept.get(key);
+    li.addEventListener("click", async (e) => {
+      const act = e.target.closest("[data-act]")?.dataset.act;
+      if (act === "gen") {
+        const btn = e.target.closest("button");
+        btn.disabled = true; btn.textContent = "Génération…";
+        try {
+          state.patches.set(key, await api(`/projects/${state.project.project_id}/patch`, { json: { items: [it] } }));
+          saveEdits();
+          renderPatch(panel);
+          panel.querySelector(`li[data-key="${CSS.escape(key)}"] pre.diff`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        } catch (err) {
+          toast(err.message);
+          btn.disabled = false; btn.textContent = "Générer le patch";
+        }
+      } else if (act === "dl") {
+        const url = URL.createObjectURL(new Blob([state.patches.get(key).patch], { type: "text/x-diff" }));
+        const a = Object.assign(document.createElement("a"), { href: url, download: patchName(it) });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast(`${patchName(it)} téléchargé.`);
+      } else if (act === "copy") {
+        try { await navigator.clipboard.writeText(`git apply ${patchName(it)}`); toast("Commande copiée."); }
+        catch { toast("Copie impossible : sélectionnez la commande à la main."); }
+      }
+    });
   });
-  bindPatchOut(panel);
 }
 
-function patchOutHtml(p) {
+function patchOutHtml(p, it) {
   const lines = (p.patch || "").split("\n").map((l) => {
     const cls = l.startsWith("+++") || l.startsWith("---") ? "file" : l.startsWith("@@") ? "hunk" : l.startsWith("+") ? "add" : l.startsWith("-") ? "del" : "";
     return `<span class="${cls}">${esc(l) || " "}</span>`;
   }).join("");
   return `
-    <h2 class="file-title" style="font-family:var(--sans);margin-top:30px">docagent.patch</h2>
-    <p class="file-sub">${plural(p.fichiers.length, "fichier modifié", "fichiers modifiés")}. En vert ce qui est ajouté, en rouge ce qui est retiré.</p>
+    <p class="file-sub" style="margin:14px 0 8px">En vert ce qui est ajouté, en rouge ce qui est retiré.</p>
     ${p.erreurs && p.erreurs.length ? `<div class="error-box">${p.erreurs.map(esc).join("<br>")}</div>` : ""}
     <pre class="diff">${lines}</pre>
     <div class="cmd">
-      <button class="btn" type="button" id="dl">Télécharger docagent.patch</button>
-      <code>git apply docagent.patch</code>
-      <button class="btn btn--ghost btn--small" type="button" id="copy-cmd">Copier la commande</button>
+      <button class="btn btn--small" type="button" data-act="dl">Télécharger ${esc(patchName(it))}</button>
+      <code>git apply ${esc(patchName(it))}</code>
+      <button class="btn btn--ghost btn--small" type="button" data-act="copy">Copier la commande</button>
     </div>`;
-}
-
-function bindPatchOut(panel) {
-  panel.querySelector("#dl")?.addEventListener("click", () => {
-    const url = URL.createObjectURL(new Blob([state.patch.patch], { type: "text/x-diff" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: "docagent.patch" });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast("docagent.patch téléchargé.");
-  });
-  panel.querySelector("#copy-cmd")?.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText("git apply docagent.patch"); toast("Commande copiée."); }
-    catch { toast("Copie impossible : sélectionnez la commande à la main."); }
-  });
 }
 
 // --------------------------------------------------------------------------- démarrage
